@@ -34,6 +34,33 @@ export const SETUP_STEPS: SetupStep[] = [
   { key: "att-terminals", group: "attendance", groupLabel: "근태 정책", label: "출근 단말", href: "/attendance-settings/terminals", minutes: 1, why: "회사 입구 PC·태블릿을 출근 단말로 연결해 QR을 띄워요. 휴대폰으로만 출근을 찍으면 건너뛰세요.", attendanceOnly: true },
 ];
 
+// 시작 전에 챙기면 빨라요(9-51, 사용자 2026-12-01): 설정이 오래 걸리는 건 입력보다 정보 모으기라서, 단계별로 미리 모을 것만.
+// 기본값 그대로 써도 되는 단계(파일 보관·지출결의서 양식 등)는 넣지 않는다. 받으면 안 되는 것(카드 전체 번호 등)은 적지 않는다
+export type SetupPrep = { step: string; label: string; items: string[] };
+export const SETUP_PREP: SetupPrep[] = [
+  { step: "company-info", label: "회사정보", items: ["사업자등록증(상호·사업자등록번호·주소)"] },
+  { step: "departments", label: "부서", items: ["부서 이름 목록"] },
+  { step: "tax-office", label: "세무사무소", items: ["계약한 세무사무소 이름·이메일"] },
+  { step: "cards", label: "법인카드", items: ["카드마다 앞 6자리·뒤 4자리와 쓰는 사람(전체 번호는 필요 없어요)"] },
+  { step: "vehicles", label: "회사차량", items: ["회사 명의 차량 번호"] },
+  { step: "rooms", label: "회의실", items: ["회의실 이름"] },
+  { step: "meal", label: "식대 한도", items: ["한 끼에 1명당 지원하는 금액"] },
+  { step: "per-diem", label: "출장 일비", items: ["출장 하루에 주는 금액(없으면 건너뛰어요)"] },
+  { step: "budget", label: "예산", items: ["회사 한 달 예산(없으면 건너뛰어요)"] },
+  { step: "recurring", label: "정기 결제", items: ["구독 서비스 이름·금액·결제일(노션·구글 등)"] },
+  { step: "company-forms", label: "회사 양식", items: ["지금 쓰는 휴가신청서·품의서 파일(엑셀·한글·사진)"] },
+  { step: "approval-lines", label: "결재라인", items: ["관리자 승인 전에 먼저 확인할 사람(팀장 등)"] },
+  { step: "att-rules", label: "근무 기준", items: ["근무 요일·출근·퇴근 시각"] },
+  { step: "att-vtypes", label: "휴가 종류", items: ["회사 휴가 규정(경조사 휴가 일수 등)"] },
+  { step: "att-leave", label: "직원별 연차", items: ["직원 이름과 입사일 목록(엑셀로 한 번에 올릴 수 있어요)"] },
+  { step: "invite", label: "직원 초대", items: ["초대 링크를 보낼 회사 단톡방"] },
+];
+
+export function setupPrep(attendanceOn: boolean): SetupPrep[] {
+  const keys = new Set(setupSteps(attendanceOn).map((s) => s.key));
+  return SETUP_PREP.filter((p) => keys.has(p.step));
+}
+
 // 순서: 설정 단계 → (근태 켬) 근태 단계 → 맨 끝 직원 초대(flex·시프티 시작 가이드와 같은 순서)
 export function setupSteps(attendanceOn: boolean): SetupStep[] {
   const on = SETUP_STEPS.filter((s) => !s.attendanceOnly || attendanceOn);

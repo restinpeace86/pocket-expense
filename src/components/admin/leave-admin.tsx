@@ -1,9 +1,9 @@
 "use client";
 
-import { AlertTriangle, ChevronDown, ChevronLeft, ChevronRight, Loader2, X } from "lucide-react";
+import { AlertTriangle, ChevronDown, ChevronLeft, ChevronRight, Download, Loader2, Upload, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { confirmLeaveAction as confirmLeaveActionRaw, saveLeaveBasisAction as saveLeaveBasisActionRaw, saveLeaveSettingsAction as saveLeaveSettingsActionRaw, setHireDateAction as setHireDateActionRaw, type LeaveConfirmItem } from "@/app/workspace/[id]/admin/attendance-settings/leave/actions";
 import { buildLeaveRows, daysLabel, ROUNDING_LABEL, type LeaveAdminData, type LeaveRow, type LeaveSettings, type LeaveStatus } from "@/lib/attendance/leave";
 import { ApplyPreview } from "@/components/admin/apply-preview";
@@ -11,6 +11,7 @@ import { hirePreview, leaveImpact } from "@/lib/admin/apply-preview";
 import { todayKst } from "@/lib/dates";
 import { guarded } from "@/lib/action-guard";
 import { DefaultBadge } from "@/components/ui/default-badge";
+import { hireTemplateRows, readHireRows, type HireImportProblem } from "@/lib/attendance/hire-import";
 
 // 인터넷 끊김·서버 응답 없음에도 화면 전체가 오류로 바뀌지 않게(비정상 사용 점검 2026-11-14)
 const confirmLeaveAction = guarded(confirmLeaveActionRaw);
@@ -534,6 +535,47 @@ function HireBatchSheet({ rows, onClose }: { rows: LeaveRow[]; onClose: () => vo
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [busy, start] = useTransition();
+  // 9-51: 엑셀로 채우기 — 양식 받기(지금 창의 직원 목록) · 올리면 칸만 채움(저장은 아래 버튼 그대로)
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [imported, setImported] = useState<{ filled: number; blank: number; problems: HireImportProblem[] } | null>(null);
+  const [reading, setReading] = useState(false);
+  const people = rows.map((r) => ({ id: r.member.id, name: r.member.name }));
+  const downloadTemplate = async () => {
+    const XLSX = await import("xlsx");
+    const ws = XLSX.utils.aoa_to_sheet(hireTemplateRows(people));
+    ws["!cols"] = [{ wch: 38 }, { wch: 14 }, { wch: 22 }];
+    const guide = XLSX.utils.aoa_to_sheet([
+      ["입사일 한 번에 넣기 — 이렇게 채워 주세요"],
+      ["1. '입사일' 칸에 근로계약서의 첫 출근일을 넣어요(예: 2023-03-02, 2023.3.2도 돼요)."],
+      ["2. 모르는 직원은 비워 두세요. 나중에 넣어도 돼요."],
+      ["3. '직원 번호' 칸은 지우거나 고치지 마세요. 같은 이름 직원을 구분해요."],
+      ["4. 저장한 뒤 [입사일 한 번에 넣기] 창의 [엑셀 올리기]로 올리고, 확인한 다음 저장해요."],
+    ]);
+    guide["!cols"] = [{ wch: 80 }];
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "입사일");
+    XLSX.utils.book_append_sheet(wb, guide, "안내");
+    XLSX.writeFile(wb, "입사일_넣기_양식.xlsx");
+  };
+  const upload = async (file: File | undefined) => {
+    if (!file) return;
+    setReading(true);
+    setError(null);
+    try {
+      const XLSX = await import("xlsx");
+      const wb = XLSX.read(await file.arrayBuffer(), { type: "array", cellDates: true });
+      const sheet = wb.Sheets[wb.SheetNames.find((n) => n === "입사일") ?? wb.SheetNames[0]];
+      const table = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, raw: true, defval: null });
+      const res = readHireRows(table, people, today);
+      setDates((d) => ({ ...d, ...res.dates }));
+      setImported({ filled: Object.keys(res.dates).length, blank: res.blank, problems: res.problems });
+    } catch {
+      setImported({ filled: 0, blank: 0, problems: [{ row: 0, name: "", reason: "파일을 읽지 못했어요. 엑셀(.xlsx) 파일인지 확인해 주세요." }] });
+    } finally {
+      setReading(false);
+      if (fileRef.current) fileRef.current.value = "";
+    }
+  };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
@@ -572,6 +614,40 @@ function HireBatchSheet({ rows, onClose }: { rows: LeaveRow[]; onClose: () => vo
           </button>
         </div>
         <p className="text-[13px] text-zinc-600">아는 직원만 넣어도 돼요. 빈 칸은 그대로 두고 나중에 넣을 수 있어요.</p>
+        <div className="flex flex-col gap-2 rounded-2xl bg-zinc-50 px-3 py-3" data-hire-excel>
+          <p className="break-keep text-[13px] text-zinc-700">
+            <b>직원이 많으면 엑셀로</b> — 양식을 받아 입사일을 채워 올리면 아래 칸이 채워져요. 확인한 뒤 저장해요.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={downloadTemplate} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-zinc-200 bg-white px-3 text-sm font-medium hover:bg-zinc-100" data-hire-template>
+              <Download className="size-4" aria-hidden />
+              양식 받기
+            </button>
+            <button type="button" onClick={() => fileRef.current?.click()} disabled={reading} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-zinc-200 bg-white px-3 text-sm font-medium hover:bg-zinc-100 disabled:opacity-50" data-hire-upload>
+              {reading ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Upload className="size-4" aria-hidden />}
+              엑셀 올리기
+            </button>
+            <input ref={fileRef} type="file" accept=".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" className="hidden" onChange={(e) => upload(e.target.files?.[0])} data-hire-file />
+          </div>
+          {imported && (
+            <div role="status" className="flex flex-col gap-1 text-[13px]" data-hire-imported={imported.filled}>
+              <p className={imported.filled > 0 ? "font-semibold text-green-800" : "font-semibold text-zinc-700"}>
+                {imported.filled > 0 ? `${imported.filled}명 입사일을 채웠어요. 아래에서 확인하고 저장해 주세요.` : "채운 입사일이 없어요."}
+                {imported.blank > 0 && <span className="font-normal text-zinc-600"> 빈 칸 {imported.blank}명은 그대로 뒀어요.</span>}
+              </p>
+              {imported.problems.length > 0 && (
+                <ul className="flex flex-col gap-0.5 text-red-700" data-hire-problems>
+                  {imported.problems.map((p, i) => (
+                    <li key={i} className="break-keep">
+                      {p.row > 0 && `${p.row}번째 줄 `}
+                      {p.name && <b>{p.name}</b>} {p.reason}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
+        </div>
         <ul className="flex flex-col gap-2">
           {rows.map((r) => (
             <li key={r.member.id} className="flex flex-col gap-1">

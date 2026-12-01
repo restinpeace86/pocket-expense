@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { findSettingsTab } from "./settings-groups";
-import { groupStatus, minutesLabel, nextStep, progress, resumeStep, SETUP_STEPS, setupSteps, stepForPath, type SetupStatus } from "./setup-wizard";
+import { groupStatus, minutesLabel, nextStep, progress, resumeStep, SETUP_PREP, SETUP_STEPS, setupPrep, setupSteps, stepForPath, type SetupStatus } from "./setup-wizard";
 
 describe("최초 1회 설정 단계(D-300)", () => {
   it("근태 끄면 18단계, 켜면 22단계(근태는 뒤에, 맨 끝은 직원 초대)", () => {
@@ -72,5 +72,18 @@ describe("최초 1회 설정 단계(D-300)", () => {
     expect(minutesLabel(3)).toBe("약 3분");
     expect(minutesLabel(18)).toBe("약 20분");
     expect(minutesLabel(progress({ statuses: {} }, false).minutesTotal)).toBe("약 20분");
+  });
+});
+
+describe("시작 전에 챙기면 빨라요(9-51)", () => {
+  it("준비물은 실제 단계에만 붙고, 근태 단계 준비물은 근태 켤 때만", () => {
+    const keys = new Set(SETUP_STEPS.map((s) => s.key));
+    expect(SETUP_PREP.every((p) => keys.has(p.step) && p.items.length > 0)).toBe(true);
+    expect(setupPrep(false).some((p) => p.step.startsWith("att-"))).toBe(false);
+    expect(setupPrep(true).some((p) => p.step === "att-leave")).toBe(true);
+    expect(setupPrep(false).at(-1)?.step).toBe("invite");
+  });
+  it("카드 전체 번호는 받지 않는다고 적는다", () => {
+    expect(SETUP_PREP.find((p) => p.step === "cards")?.items.join(" ")).toContain("전체 번호는 필요 없어요");
   });
 });

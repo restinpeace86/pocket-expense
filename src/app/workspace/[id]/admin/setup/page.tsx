@@ -5,7 +5,8 @@ import { SectionHeading } from "@/components/ui/help";
 import { attendanceEnabled } from "@/lib/attendance/server";
 import { requireWorkspace } from "@/lib/auth/guards";
 import { BRAND } from "@/lib/brand";
-import { minutesLabel, progress, setupSteps } from "@/lib/admin/setup-wizard";
+import { minutesLabel, progress, setupPrep, setupSteps } from "@/lib/admin/setup-wizard";
+import { SetupPrepList } from "@/components/admin/setup-prep-list";
 import { getSetupState } from "@/lib/admin/setup-wizard-server";
 import { startSetupAction } from "./actions";
 
@@ -71,6 +72,7 @@ async function Content({ params, searchParams }: { params: PageProps<"/workspace
           </Link>
         </div>
       </section>
+      {!p.allHandled && <SetupPrepList prep={setupPrep(att)} open={p.handled === 0} brand={BRAND.name} />}
       <div className="grid items-start gap-3 md:grid-cols-2">
         {groups.map(([g, label]) => (
           <section key={g} className="rounded-xl border border-zinc-200 bg-white p-4 shadow-sm">
