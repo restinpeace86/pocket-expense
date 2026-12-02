@@ -7,6 +7,10 @@ import { formatDateTimeKst } from "@/lib/claims/format";
 import { HOMETAX_KIND_LABEL, HOMETAX_KINDS, type HometaxKind, type HometaxUpload } from "@/lib/hometax/kinds";
 import { inputClass } from "@/components/ui/page-shell";
 import { HometaxGuide } from "./hometax-guide";
+import { HometaxCompare } from "./hometax-compare";
+import { isComparable } from "@/lib/hometax/compare";
+import type { ColumnMap } from "@/lib/cards/statement";
+import type { HometaxCompareResponse } from "@/app/tax-office/[companyId]/hometax-actions";
 
 const size = (n: number) => (n >= 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)}MB` : `${Math.max(1, Math.round(n / 1024))}KB`);
 
@@ -14,6 +18,8 @@ const size = (n: number) => (n >= 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)}
 // 회사 세무 마감 화면과 세무사무소 세무 자료 화면 공용 — 둘 다 올리고 보고 받으며, 지우기는 올린 쪽만(D-172)
 type Upload = (fd: FormData) => Promise<{ ok: true; rowCount: number } | { ok: false; error: string }>;
 type Remove = (id: string) => Promise<{ ok: true } | { ok: false; error: string }>;
+type CompareFn = (id: string, map: ColumnMap | null) => Promise<HometaxCompareResponse>;
+type AskFn = (itemId: string | null, body: string) => Promise<{ ok: true } | { ok: false; error: string }>;
 
 // viewer: 보는 쪽(회사 관리자 / 세무사무소). 둘 다 올릴 수 있고(D-172) 지우기는 올린 쪽만
 export function HometaxFiles({
@@ -24,6 +30,8 @@ export function HometaxFiles({
   uploadAction,
   deleteAction,
   guideOpen = false,
+  compareAction,
+  askAction,
 }: {
   uploads: HometaxUpload[];
   month: string;
@@ -32,7 +40,10 @@ export function HometaxFiles({
   uploadAction: Upload;
   deleteAction: Remove;
   guideOpen?: boolean; // 홈택스 내려받는 방법을 펼친 채로(월 마감 도우미, D-315)
+  compareAction?: CompareFn; // 세무사무소: 회사 자료와 대조(D-327)
+  askAction?: AskFn; // 세무사무소: 대조 결과로 회사에 확인 요청(D-169 재사용)
 }) {
+  const office = viewer === "tax_office";
   const [open, setOpen] = useState<string | null>(null);
   const [message, setMessage] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
   const [pending, start] = useTransition();
@@ -67,23 +78,36 @@ export function HometaxFiles({
   }
 
   return (
-    <section className="min-w-0 rounded-xl border border-zinc-200 bg-white p-4 shadow-sm sm:p-5" aria-label="홈택스 자료">
-      <h2 className="flex items-center gap-1.5 font-semibold">
+    <section
+      id="hometax"
+      data-hometax-section
+      className={`min-w-0 scroll-mt-4 rounded-xl border bg-white p-4 shadow-sm sm:p-5 ${office ? "border-brand-200" : "border-zinc-200"}`}
+      aria-label={office ? "홈택스 자료로 대조하기" : "홈택스 자료"}
+    >
+      <h2 className="flex flex-wrap items-center gap-1.5 font-semibold">
         <FileSpreadsheet className="size-4 text-zinc-500" aria-hidden />
-        홈택스 자료 · {y}년 {m}월
+        {office ? `홈택스 자료로 대조하기 · ${y}년 ${m}월` : `홈택스 자료 · ${y}년 ${m}월`}
+        {office && <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-xs font-medium text-zinc-600">선택</span>}
       </h2>
       <p className="mt-0.5 break-keep text-sm text-zinc-600">
         {viewer === "company"
           ? "홈택스에서 이 달을 조회해 내려받은 엑셀·CSV(전자세금계산서·현금영수증·사업용 신용카드 매입 등)를 그대로 올려 두면, 세무사무소가 홈택스에 다시 들어가지 않고 여기서 보고 받아요. 세무 마감 ZIP에도 함께 들어가요. 세무사가 홈택스에서 직접 받는다면 올리지 않아도 돼요."
-          : "고객사가 홈택스에서 내려받아 올린 원본이에요. 표로 바로 보거나 원본을 받을 수 있고, 증빙 묶음(ZIP)에도 함께 들어가요. 세무대리로 직접 받은 자료가 있으면 여기 올려 회사와 함께 볼 수 있어요."}
+          : "필수는 아니에요. 수임으로 홈택스에서 받은 매입 자료(사업용 신용카드·현금영수증·전자세금계산서)를 올리면, 회사가 넘긴 지출과 맞춰 봐 빠진 것·안 맞는 것을 찾아 드려요. 찾은 건은 바로 회사에 확인 요청할 수 있어요."}
       </p>
+      {office && (
+        <ol className="mt-2 grid gap-1.5 text-xs text-zinc-700 sm:grid-cols-3" data-hometax-office-steps>
+          <li className="break-keep rounded-lg bg-brand-50 px-2.5 py-2"><b className="text-brand-800">① 올리기</b> 홈택스에서 이 달 매입 자료를 엑셀로 받아 종류를 골라 올려요. 사업용 카드는 다음 달 15일쯤 홈택스에 들어와요.</li>
+          <li className="break-keep rounded-lg bg-brand-50 px-2.5 py-2"><b className="text-brand-800">② 대조</b> 파일마다 [회사 자료와 대조하기]를 누르면 회사 자료에 없는 결제·사비로 청구된 카드 결제·홈택스에 없는 증빙을 보여 줘요.</li>
+          <li className="break-keep rounded-lg bg-brand-50 px-2.5 py-2"><b className="text-brand-800">③ 확인 요청</b> 찾은 건을 골라 회사에 보내면 회사 관리자에게 알림이 가고, 답은 [확인 요청] 목록에 모여요.</li>
+        </ol>
+      )}
       {viewer === "company" && <HometaxGuide month={month} open={guideOpen && uploads.length === 0} />}
 
         <form ref={form} action={upload} className="mt-3 flex min-w-0 flex-col gap-2 rounded-lg bg-zinc-50 p-3 sm:flex-row sm:flex-wrap sm:items-end">
           <input type="hidden" name="month" value={month} />
           <label className="flex min-w-0 flex-col gap-1 text-sm sm:w-52">
             <span className="font-medium text-zinc-700">자료 종류</span>
-            <select name="kind" defaultValue="tax_invoice" className={inputClass}>
+            <select name="kind" defaultValue={office ? "business_card" : "tax_invoice"} className={inputClass}>
               {HOMETAX_KINDS.map((k) => (
                 <option key={k} value={k}>
                   {HOMETAX_KIND_LABEL[k]}
@@ -121,7 +145,7 @@ export function HometaxFiles({
       ) : (
         <ul className="mt-3 flex flex-col divide-y divide-zinc-100">
           {uploads.map((u) => (
-            <li key={u.id} className="min-w-0 py-3">
+            <li key={u.id} data-hometax-file className="min-w-0 py-3">
               <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                 <div className="min-w-0">
                   <p className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
@@ -132,6 +156,7 @@ export function HometaxFiles({
                     {u.row_count.toLocaleString("ko-KR")}줄 · {size(u.file_size)} · {u.uploaded_by_kind === "tax_office" ? "세무사무소 " : ""}{u.uploaded_by_name ?? "관리자"} · {formatDateTimeKst(u.created_at)}
                   </p>
                   {u.memo && <p className="mt-1 break-keep text-sm text-zinc-700">{u.memo}</p>}
+                  {office && compareAction && askAction && isComparable(u.kind) && <HometaxCompare compare={(map) => compareAction(u.id, map)} ask={askAction} />}
                 </div>
                 <div className="flex shrink-0 flex-wrap gap-2">
                   <button

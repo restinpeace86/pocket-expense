@@ -53,3 +53,18 @@ export function readHometaxTable(bytes: Uint8Array, fileName: string): HometaxTa
     return null;
   }
 }
+
+// 대조용 전체 표(D-327): 날짜·숫자 칸을 값 그대로(엑셀 날짜는 Date, 숫자는 number) — 카드 대조 규칙(statement.ts)이 읽는다
+export function readHometaxCells(bytes: Uint8Array, fileName: string): (string | number | Date | null)[][] | null {
+  try {
+    const wb = /\.csv$/i.test(fileName) ? XLSX.read(decodeText(bytes), { type: "string", raw: true }) : XLSX.read(bytes, { type: "array", cellDates: true });
+    const sheets = wb.SheetNames.map((n) => XLSX.utils.sheet_to_json<unknown[]>(wb.Sheets[n], { header: 1, raw: true, defval: null }));
+    const raw = sheets.sort((a, b) => b.length - a.length)[0];
+    if (!raw?.length) return null;
+    return raw.map((r) =>
+      (r ?? []).slice(0, MAX_COLS).map((v) => (v == null ? null : v instanceof Date || typeof v === "number" ? v : String(v).replace(/[\u0000-\u001f\u007f]/g, " ").trim())),
+    );
+  } catch {
+    return null;
+  }
+}

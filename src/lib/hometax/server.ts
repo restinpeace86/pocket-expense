@@ -4,6 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { logTaxExport } from "@/lib/tax/download-log";
 import { HOMETAX_BUCKET, hometaxZipNames, type HometaxKind, type HometaxUpload } from "./kinds";
+import { readHometaxCells } from "./parse";
 
 // 홈택스 자료 조회·받기 (D-158). 볼 수 있는지는 RLS(회사 관리자 / 그 회사를 볼 수 있는 세무사무소 구성원)가 정하고,
 // 그 행의 파일만 운영 키로 읽는다(보관함은 비공개)
@@ -56,4 +57,15 @@ export async function hometaxZipFiles(companyId: string, month: string): Promise
   const { data: signed } = await admin.storage.from(HOMETAX_BUCKET).createSignedUrls(list.map((r) => r.file_path), 600);
   const urls = new Map((signed ?? []).filter((s) => s.path && s.signedUrl && !s.error).map((s) => [s.path as string, s.signedUrl]));
   return list.map((r) => ({ name: names.get(r.id) as string, url: urls.get(r.file_path) ?? null }));
+}
+
+// 대조용(D-327): 볼 수 있는 행의 원본을 받아 전체 표로 읽는다. 대조 결과는 저장하지 않는다
+export async function hometaxCells(companyId: string, id: string): Promise<{ month: string; kind: HometaxKind; fileName: string; table: (string | number | Date | null)[][] } | null> {
+  const row = /^[0-9a-f-]{36}$/.test(id) ? await visibleRow(companyId, id) : null;
+  const admin = createAdminClient();
+  if (!row || !admin) return null;
+  const { data: blob } = await admin.storage.from(HOMETAX_BUCKET).download(row.file_path);
+  if (!blob) return null;
+  const table = readHometaxCells(new Uint8Array(await blob.arrayBuffer()), row.file_name);
+  return table ? { month: row.month, kind: row.kind as HometaxKind, fileName: row.file_name, table } : null;
 }

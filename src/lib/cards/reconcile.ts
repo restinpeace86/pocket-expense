@@ -86,7 +86,8 @@ export function recurringReport(rows: StatementRow[], missing: StatementRow[], l
 const dayDiff = (a: string, b: string) => Math.round(Math.abs(Date.parse(a) - Date.parse(b)) / 86400_000);
 const plain = (s: string) => s.replace(/[\s()㈜(주)]/g, "").toLowerCase();
 
-export function reconcile(rows: StatementRow[], items: LedgerItem[]): ReconcileResult {
+// days: 날짜 차이 허용(카드 ±1일). 홈택스 세금계산서는 작성일자가 실제 지출일과 며칠 다를 수 있어 넓게 쓴다(D-327)
+export function reconcile(rows: StatementRow[], items: LedgerItem[], days = 1): ReconcileResult {
   const used = new Set<string>();
   const out: ReconcileResult = { matched: [], personal: [], missing: [], extra: [], cancelled: 0 };
   const live = rows.filter((r) => {
@@ -97,7 +98,7 @@ export function reconcile(rows: StatementRow[], items: LedgerItem[]): ReconcileR
     let best: LedgerItem | null = null;
     let bestScore = -1;
     for (const it of items) {
-      if (used.has(it.id) || it.amount !== row.amount || dayDiff(it.date, row.date) > 1) continue;
+      if (used.has(it.id) || it.amount !== row.amount || dayDiff(it.date, row.date) > days) continue;
       if (row.last4 && it.last4 && row.last4 !== it.last4) continue;
       if (row.bizNo && it.bizNo && row.bizNo !== it.bizNo) continue;
       const m1 = plain(row.merchant);

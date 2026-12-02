@@ -12,7 +12,8 @@ import type { SavedReconcile } from "@/lib/cards/saved";
 import { OfficeZipButton } from "./office-zip-button";
 import { TemplateDownloads, type TemplateLink } from "./template-downloads";
 import { HometaxFiles } from "./hometax-files";
-import { deleteOfficeHometaxAction, uploadOfficeHometaxAction } from "@/app/tax-office/[companyId]/hometax-actions";
+import { compareOfficeHometaxAction, deleteOfficeHometaxAction, uploadOfficeHometaxAction } from "@/app/tax-office/[companyId]/hometax-actions";
+import { createTaxRequestAction } from "@/app/tax-office/[companyId]/request-actions";
 import { TaxRequests } from "./tax-requests";
 import { CardViaHometaxToggle } from "./export-settings";
 import { mainSheetName } from "@/lib/tax/main-sheet";
@@ -152,7 +153,7 @@ export function TaxOfficeMonthView({
         </div>
       </section>
 
-      {/* D-197 배치: 요약 숫자 → 확인할 것(칩·확인 요청) → 엑셀 안내·미리보기 → 지출 내역 → 계정과목별 → 카드 대조 → 양식·홈택스 */}
+      {/* D-197 배치: 요약 숫자 → 확인할 것(칩·확인 요청) → 홈택스 대조(D-327) → 엑셀 안내·미리보기 → 지출 내역 → 계정과목별 → 카드 대조 → 양식 */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label={`${m}월 승인 지출`} value={`${rows.length.toLocaleString("ko-KR")}건`} />
         <Stat label="공급가액" value={won(totals.supply)} />
@@ -171,6 +172,18 @@ export function TaxOfficeMonthView({
         month={data.month}
         companyId={companyId}
         items={rows.map((r) => ({ id: r.item_id, label: `${r.expense_date} · ${r.merchant_name ?? classLabels(r).category} · ${won(r.amount ?? 0)}` }))}
+      />
+      {/* 홈택스 자료로 대조(D-327) — 세무사무소가 잘 보이게 확인 요청 바로 아래로 */}
+      <HometaxFiles
+        key={`ht-${data.month}`}
+        uploads={hometax}
+        month={data.month}
+        downloadBase={`${base}/hometax?id=`}
+        viewer="tax_office"
+        uploadAction={uploadOfficeHometaxAction.bind(null, companyId)}
+        deleteAction={deleteOfficeHometaxAction}
+        compareAction={compareOfficeHometaxAction.bind(null, companyId)}
+        askAction={createTaxRequestAction.bind(null, companyId, data.month)}
       />
       {/* 회계 프로그램 시트 안내 + 고객사 법인카드 수집 방식 (D-176 → D-189) */}
       {exportOptions.main.kind === "wehago" ? (
@@ -330,7 +343,6 @@ export function TaxOfficeMonthView({
       <CardReconcileStatus saved={cardReconcile} month={data.month} />
       {cardReconcile && cardReconcile.issues.length > 0 && <SavedReconcilePanel saved={cardReconcile} editable={false} />}
       <TemplateDownloads templates={templates} hrefFor={(id) => `${base}/template?id=${id}&month=${data.month}`} disabled={rows.length === 0} />
-      <HometaxFiles key={`ht-${data.month}`} uploads={hometax} month={data.month} downloadBase={`${base}/hometax?id=`} viewer="tax_office" uploadAction={uploadOfficeHometaxAction.bind(null, companyId)} deleteAction={deleteOfficeHometaxAction} />
     </>
   );
 }

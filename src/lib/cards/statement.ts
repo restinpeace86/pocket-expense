@@ -5,7 +5,9 @@ export type Cell = string | number | Date | null | undefined;
 export type StatementRow = { line: number; date: string; merchant: string; amount: number; last4: string | null; cancelled: boolean; bizNo?: string | null };
 export type ColumnMap = { date: number; merchant: number; amount: number; card: number | null; status: number | null; bizNo?: number | null };
 
-const KEYS = {
+export type ColumnKeys = { date: string[]; merchant: string[]; amount: string[]; card: string[]; status: string[]; bizNo: string[] };
+export type ColumnExcludes = Partial<Record<keyof ColumnKeys, string[]>>;
+const KEYS: ColumnKeys = {
   date: ["이용일자", "이용일", "승인일자", "승인일", "거래일자", "거래일", "사용일자", "사용일", "매출일자", "매출일", "일자", "날짜", "일시"],
   merchant: ["가맹점명", "이용가맹점", "가맹점", "이용처", "사용처", "상호", "내용"],
   // 앞쪽일수록 우선(실제 결제 금액). 청구·결제예정 금액은 할부면 일부만이라 뒤로
@@ -15,6 +17,7 @@ const KEYS = {
   bizNo: ["가맹점사업자번호", "가맹점사업자등록번호", "사업자등록번호", "사업자번호"],
 };
 const NOT_AMOUNT = ["할부", "수수료", "포인트", "잔액", "원금", "개월", "이자"];
+const EXCLUDES: ColumnExcludes = { amount: NOT_AMOUNT, merchant: ["사업자"], card: ["카드사", "카드종류"] };
 
 const text = (c: Cell): string => (c instanceof Date ? c.toISOString() : c == null ? "" : String(c)).replace(/\s+/g, " ").trim();
 const norm = (s: string) => s.replace(/[\s()[\]_·.-]/g, "");
@@ -29,16 +32,17 @@ function findCol(headers: string[], keys: string[], exclude: string[] = [], take
 }
 
 // 머리글 줄 찾기: 앞 30줄 중 날짜·금액 머리글이 함께 있는 첫 줄
-export function detectColumns(table: Cell[][]): { headerRow: number; headers: string[]; map: ColumnMap } | null {
+// 홈택스 파일처럼 머리글 이름이 다른 표는 keys·excludes를 따로 넘긴다(D-327)
+export function detectColumns(table: Cell[][], keys: ColumnKeys = KEYS, ex: ColumnExcludes = EXCLUDES): { headerRow: number; headers: string[]; map: ColumnMap } | null {
   for (let r = 0; r < Math.min(table.length, 30); r++) {
     const headers = (table[r] ?? []).map(text);
-    const date = findCol(headers, KEYS.date);
-    const amount = findCol(headers, KEYS.amount, NOT_AMOUNT, date !== null ? [date] : []);
+    const date = findCol(headers, keys.date, ex.date);
+    const amount = findCol(headers, keys.amount, ex.amount, date !== null ? [date] : []);
     if (date === null || amount === null) continue;
-    const bizNo = findCol(headers, KEYS.bizNo, [], [date, amount]);
-    const merchant = findCol(headers, KEYS.merchant, ["사업자"], [date, amount, ...(bizNo !== null ? [bizNo] : [])]) ?? -1;
-    const card = findCol(headers, KEYS.card, ["카드사", "카드종류"], [date, amount, merchant]);
-    const status = findCol(headers, KEYS.status, [], [date, amount, merchant, ...(card !== null ? [card] : []), ...(bizNo !== null ? [bizNo] : [])]);
+    const bizNo = findCol(headers, keys.bizNo, ex.bizNo, [date, amount]);
+    const merchant = findCol(headers, keys.merchant, ex.merchant, [date, amount, ...(bizNo !== null ? [bizNo] : [])]) ?? -1;
+    const card = findCol(headers, keys.card, ex.card, [date, amount, merchant]);
+    const status = findCol(headers, keys.status, ex.status, [date, amount, merchant, ...(card !== null ? [card] : []), ...(bizNo !== null ? [bizNo] : [])]);
     return { headerRow: r, headers, map: { date, merchant, amount, card, status, bizNo } };
   }
   return null;
