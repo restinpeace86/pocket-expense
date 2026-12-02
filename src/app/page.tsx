@@ -37,11 +37,12 @@ const START_HREF = `/login?next=${encodeURIComponent("/onboarding/create-company
 // 다른 점(D-255 §C) — 지금 있는 기능만(D-200 원칙)
 // D-273 랜딩 다시 짜기: 구역마다 박히는 한 줄 + 뒷받침 한 줄. 비슷한 카드가 이어지던 중간(이어짐·경비 더 깊게·한 달 흐름)은 [한 달 흐름] 하나로.
 // [다른 점] 큰 글씨 4장 + 아래 [기능] 벽(모든 플랜 공통 기능을 구역별 칩으로 — 기능이 안 보이지 않게)
+// D-326: 차별점 = "직원 경비, 세무사에게 넘기기까지 한 번에" — 세무사 전달을 맨 앞에, 통합 운영관리는 그대로 함께
 const WHY: { icon: typeof Layers; big: string; body: string; accent: Accent; art: WhyArt }[] = [
-  { icon: Layers, big: "앱 다섯 개 → 하나", body: "경비·근태·사내 채팅·캘린더·서류를 한 번 결제로. 기능마다 따로 돈 내지 않아요.", accent: "attend", art: "bundle" },
+  { icon: Landmark, big: "세무사무소까지 한 번에", body: "마감 버튼 한 번이면 장부·영수증·결의서·카드 대조 결과가 세무사무소로. 세무사는 무료 전용 화면에서 바로 받아요.", accent: "tax", art: "tax" },
   { icon: Sparkles, big: "찍으면 결의서", body: "영수증 사진만 올리면 가맹점·날짜·금액·계정과목까지 채워져요. 사람은 확인만.", accent: "expense", art: "ai" },
+  { icon: Layers, big: "앱 다섯 개 → 하나", body: "경비·근태·사내 채팅·캘린더·서류를 한 번 결제로. 기능마다 따로 돈 내지 않아요.", accent: "attend", art: "bundle" },
   { icon: FileText, big: "쓰던 양식 그대로", body: "결의서·휴가·근태 신청서, 품의서·구매요청서까지 우리 회사 양식 그대로 채워요.", accent: "docs", art: "form" },
-  { icon: Landmark, big: "세무사무소까지 한 번에", body: "마감 버튼 한 번이면 장부·영수증·결의서가 세무사무소로. 메일·압축 파일이 필요 없어요.", accent: "tax", art: "tax" },
 ];
 
 // 한 달 흐름(4단계) + 이어지는 점(칩) — 예전 [이어져서 편해요]·[경비 처리는 더 깊게]를 칩으로
@@ -54,11 +55,11 @@ const FLOW: { verb: string; when: string; body: string; accent: Accent; icon: ty
 const LINKS = ["출장 일정 → 결의서 자동 채움", "결의서마다 바로 대화", "회의실 예약 = 참석자 일정", "QR 한 번 → 월 근태", "휴가 승인 → 회사 휴가신청서", "법인카드 내역 자동 대조", "우리 회사 양식 그대로 PDF·엑셀"];
 
 const PAINS: { before: string; after: string }[] = [
-  { before: "영수증 모아서 엑셀에 하나하나 옮겨 적기", after: "찍어서 올리면 AI가 결의서까지 채워요" },
-  { before: "결재 받으려고 대표님 자리에 계실 때까지 기다리기", after: "알림 받고 휴대폰에서 바로 승인·반려" },
-  { before: "직원이 사비로 쓴 돈, 얼마 돌려줄지 계산기 두드리기", after: "식대 한도 같은 회사 규정대로 돌려줄 금액이 자동 계산" },
-  { before: "법인카드 내역 보며 빠진 영수증 찾아다니기", after: "카드사 내역 파일을 올리면 영수증 없는 결제를 찾아 줘요" },
   { before: "월말에 압축 파일 만들어 세무사무소에 메일 보내기", after: "마감 버튼 한 번이면 세무사무소가 바로 받아요" },
+  { before: "영수증 모아서 엑셀에 하나하나 옮겨 적기", after: "찍어서 올리면 AI가 결의서까지 채워요" },
+  { before: "직원이 사비로 쓴 돈, 얼마 돌려줄지 계산기 두드리기", after: "식대 한도 같은 회사 규정대로 돌려줄 금액이 자동 계산" },
+  { before: "세무사가 \"이 카드 결제 뭐예요?\" 하나하나 물어보기", after: "카드 내역과 영수증을 맞춰 두면 처리 결과까지 함께 넘어가요" },
+  { before: "결재 받으려고 대표님 자리에 계실 때까지 기다리기", after: "알림 받고 휴대폰에서 바로 승인·반려" },
   { before: "출퇴근·휴가는 종이나 엑셀로 따로 관리", after: "QR로 출근, 연차는 입사일 기준 자동 계산까지 같은 앱에서" },
 ];
 
@@ -131,7 +132,7 @@ export default function LandingPage() {
       >
         <div className="mx-auto grid max-w-5xl items-center gap-12 px-4 pb-20 pt-12 sm:pt-16 lg:grid-cols-2 lg:gap-16 lg:pt-20">
           <div>
-            <p className="inline-flex rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1 text-sm font-semibold text-indigo-700">✦ 직원 5~20명 회사의 경비·결재·근태를 한 앱으로</p>
+            <p className="inline-flex rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1 text-sm font-semibold text-indigo-700">✦ 직원 경비, 세무사에게 넘기기까지 한 번에</p>
             {/* 메인 카피는 두 줄로 고정(휴대폰에서도 어절 중간에서 끊기지 않게 break-keep) */}
             <h1 className="mt-5 break-keep text-[2.5rem] font-extrabold leading-[1.15] tracking-tight sm:text-6xl lg:text-[3.5rem]">
               {/* D-274 슬로건: 진짜 일에만 / 집중하세요. */}
@@ -140,7 +141,7 @@ export default function LandingPage() {
               <span className="bg-gradient-to-r from-indigo-600 to-violet-600 bg-clip-text text-transparent">집중하세요.</span>
             </h1>
             <p className="mt-5 max-w-md text-balance break-keep text-lg leading-relaxed text-zinc-600 sm:text-xl">
-              영수증은 찍기만, 결재는 휴대폰으로, 월말 자료는 세무사무소로 바로. 엑셀에 옮겨 적던 시간을 돌려드려요.
+              영수증은 찍기만, 결재는 휴대폰으로, 직원 정산부터 월말 세무사 전달까지 한 번에. 근태·채팅·일정도 같은 앱에서 해결해요.
             </p>
             <div className="mt-9 flex flex-col gap-3 sm:flex-row">
               <Link href={START_HREF} className={`inline-flex min-h-12 items-center justify-center whitespace-nowrap rounded-xl px-6 font-semibold ${BRAND_BUTTON}`}>
@@ -174,7 +175,7 @@ export default function LandingPage() {
         </div>
       </section>
       <section id="why" className="mx-auto max-w-5xl scroll-mt-20 px-4 py-16" aria-labelledby="why-title">
-        <Heading id="why-title" eyebrow="무엇이 다른가요" title="회사 운영에 필요한 기능," accent="전부 들어 있어요." sub="따로 쓰던 앱은 하나로, 손 가는 일은 AI가 대신." />
+        <Heading id="why-title" eyebrow="무엇이 다른가요" title="경비는 세무사까지 한 번에," accent="운영은 한 앱으로." sub="직원이 찍은 영수증이 결재·정산을 거쳐 세무사무소까지. 따로 쓰던 앱도 하나로." />
         {/* 큰 글씨 4장(D-273) — 뒷받침은 한 줄 */}
         <ul className="mt-10 grid gap-4 md:grid-cols-2">
           {WHY.map(({ icon: Icon, big, body, accent, art }) => (

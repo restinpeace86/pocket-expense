@@ -5,7 +5,7 @@ import { BRAND } from "@/lib/brand";
 export const SITE_NAME = BRAND.name;
 export const SITE_TITLE = `${BRAND.name} - ${BRAND.slogan.replace(/\.$/, "")} · 작은 회사 통합 운영관리`;
 export const SITE_DESCRIPTION =
-  `5~20인 작은 회사를 위한 통합 운영관리 ${BRAND.name}. 영수증 사진으로 AI가 지출결의서를 채우고, QR 출퇴근·연차·휴가 신청과 전자결재, 사내 채팅·일정 공유·회의실 예약, 월말 세무사무소 자료 전달까지 한 구독으로 씁니다.`;
+  `5~20인 작은 회사의 직원 경비를 세무사에게 넘기기까지 한 번에, 통합 운영관리 ${BRAND.name}. 영수증 사진으로 AI가 지출결의서를 채우고 전자결재·직원 정산을 거쳐 월말 세무사무소 전달까지. QR 출퇴근·연차, 사내 채팅·일정 공유·회의실 예약도 한 구독으로 씁니다.`;
 export const SITE_KEYWORDS = [
   BRAND.name,
   BRAND.nameEn,
