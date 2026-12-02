@@ -9,6 +9,7 @@ import { Field, FormError } from "@/components/onboarding/field";
 import { SectionHeading } from "@/components/ui/help";
 import { inputClass } from "@/components/ui/page-shell";
 import type { CorporateCardRow } from "@/lib/admin/queries";
+import { CARD_KIND_LABEL, CARD_KINDS, ISSUER_OPTIONS, issuerName } from "@/lib/cards/issuers";
 import { formatCardNumber } from "@/lib/cards/match";
 import { formatWon } from "@/lib/format";
 import { measureAction } from "@/lib/perf/client";
@@ -72,6 +73,8 @@ export function CorporateCardsView({
   const [bin6, setBin6] = useState("");
   const [last4, setLast4] = useState("");
   const [holder, setHolder] = useState("");
+  const [issuer, setIssuer] = useState("");
+  const [cardKind, setCardKind] = useState("");
 
   function run(
     label: string,
@@ -109,12 +112,16 @@ export function CorporateCardsView({
                   bin6,
                   last4,
                   holderMemberId: holder || null,
+                  issuer,
+                  cardKind,
                 }),
               () => {
                 setNickname("");
                 setBin6("");
                 setLast4("");
                 setHolder("");
+                setIssuer("");
+                setCardKind("");
               },
             );
           }}
@@ -142,6 +149,9 @@ export function CorporateCardsView({
               }}
             />
           </div>
+          <div className="sm:col-span-2 xl:col-span-4">
+            <IssuerFields idPrefix="new-card" issuer={issuer} cardKind={cardKind} onIssuer={setIssuer} onKind={setCardKind} required />
+          </div>
           <Field label="담당자 (선택)">
             <select
               className={inputClass}
@@ -158,7 +168,7 @@ export function CorporateCardsView({
           </Field>
           <button
             type="submit"
-            disabled={pending || !nickname.trim() || bin6.length !== 6 || last4.length !== 4}
+            disabled={pending || !nickname.trim() || bin6.length !== 6 || last4.length !== 4 || !issuer || !cardKind}
             className="inline-flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-50 sm:col-span-2 sm:justify-self-start xl:col-span-1 xl:mt-7"
           >
             <Plus className="size-4" /> 추가
@@ -181,11 +191,11 @@ export function CorporateCardsView({
               card={c}
               members={members}
               busy={pending}
-              onSave={(n, h, b, done) =>
+              onSave={(n, h, b, iss, kind, done) =>
                 run(
                   "update",
                   () =>
-                    updateCardAction(c.id, { nickname: n, holderMemberId: h, bin6: b }),
+                    updateCardAction(c.id, { nickname: n, holderMemberId: h, bin6: b, issuer: iss, cardKind: kind }),
                   done,
                 )
               }
@@ -219,13 +229,15 @@ function CardItem({
   card: CorporateCardRow;
   members: MemberOption[];
   busy: boolean;
-  onSave: (nickname: string, holder: string | null, bin6: string, done: () => void) => void;
+  onSave: (nickname: string, holder: string | null, bin6: string, issuer: string, cardKind: string, done: () => void) => void;
   onToggle: () => void;
 }) {
   const [editing, setEditing] = useState(false);
   const [nickname, setNickname] = useState(c.nickname);
   const [holder, setHolder] = useState(c.holder_member_id ?? "");
   const [bin6, setBin6] = useState(c.bin6 ?? "");
+  const [issuer, setIssuer] = useState(c.issuer ?? "");
+  const [cardKind, setCardKind] = useState(c.card_kind ?? "");
   const bin6Ok = bin6.length === 6 || (!c.bin6 && bin6.length === 0); // 예전 카드는 비워 둬도 저장 가능
 
   return (
@@ -237,7 +249,7 @@ function CardItem({
           className="flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-start"
           onSubmit={(e) => {
             e.preventDefault();
-            onSave(nickname, holder || null, bin6, () => setEditing(false));
+            onSave(nickname, holder || null, bin6, issuer, cardKind, () => setEditing(false));
           }}
         >
           <Field label="별칭">
@@ -265,6 +277,9 @@ function CardItem({
             </select>
           </Field>
           <CardNumberInput idPrefix={`card-${c.id}`} bin6={bin6} last4={c.last4} lockLast4 bin6Required={!!c.bin6} onChange={(b) => setBin6(b)} />
+          <div className="w-full">
+            <IssuerFields idPrefix={`card-${c.id}`} issuer={issuer} cardKind={cardKind} onIssuer={setIssuer} onKind={setCardKind} required={!!(c.issuer && c.card_kind)} />
+          </div>
           <div className="flex gap-2 lg:mt-7">
             <button
               type="submit"
@@ -294,6 +309,9 @@ function CardItem({
               <p className="break-words font-medium">
                 {c.nickname}{" "}
                 <span className="whitespace-nowrap tabular-nums text-zinc-500">{formatCardNumber(c)}</span>
+                {c.is_active && (!c.issuer || !c.card_kind) && (
+                  <span className="ml-1 inline-block whitespace-nowrap rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-800" data-card-issuer-missing>카드사 미입력</span>
+                )}
                 {c.is_active && !c.bin6 && (
                   <span className="ml-1 inline-block whitespace-nowrap rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-800">앞 6자리 미등록</span>
                 )}
@@ -302,6 +320,7 @@ function CardItem({
                 )}
               </p>
               <p className="text-sm text-zinc-600">
+                {issuerName(c.issuer) ? `${issuerName(c.issuer)}${c.card_kind === "business" ? "(대표자 명의)" : c.card_kind === "corporate" ? "(법인)" : ""} · ` : ""}
                 {c.holder_name ? `담당 ${c.holder_name}` : "담당자 없음"} ·{" "}
                 <span className="whitespace-nowrap">이번 달 사용 {formatWon(c.month_total)}</span>
               </p>
@@ -330,5 +349,34 @@ function CardItem({
         </div>
       )}
     </li>
+  );
+}
+
+// 카드사·카드 종류(D-323) — 카드 내역 대조 화면이 카드사에 맞춘 사이트 링크·메뉴를 보여 주는 데 쓴다
+function IssuerFields({ idPrefix, issuer, cardKind, onIssuer, onKind, required }: { idPrefix: string; issuer: string; cardKind: string; onIssuer: (v: string) => void; onKind: (v: string) => void; required: boolean }) {
+  return (
+    <div className="grid gap-3 sm:grid-cols-2">
+      <Field label="카드사" required={required}>
+        <select id={`${idPrefix}-issuer`} className={inputClass} value={issuer} onChange={(e) => onIssuer(e.target.value)} required={required} data-card-issuer>
+          <option value="">고르세요</option>
+          {ISSUER_OPTIONS.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
+        </select>
+      </Field>
+      <Field label="카드 종류" required={required}>
+        <select id={`${idPrefix}-kind`} className={inputClass} value={cardKind} onChange={(e) => onKind(e.target.value)} required={required} data-card-kind>
+          <option value="">고르세요</option>
+          {CARD_KINDS.map((k) => (
+            <option key={k} value={k}>
+              {CARD_KIND_LABEL[k]}
+            </option>
+          ))}
+        </select>
+      </Field>
+      <p className="break-keep text-xs text-zinc-500 sm:col-span-2">카드사 홈페이지에서 사용 내역을 받는 메뉴가 카드사·종류마다 달라서, 카드 내역 대조 때 맞춰 안내해 드려요. 개인사업자는 대표자 명의 카드를 법인카드처럼 쓰는 경우가 많아요.</p>
+    </div>
   );
 }

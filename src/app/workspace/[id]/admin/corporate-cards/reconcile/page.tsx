@@ -4,6 +4,7 @@ import { requireWorkspace } from "@/lib/auth/guards";
 import { createClient } from "@/lib/supabase/server";
 import Link from "next/link";
 import { SavedReconcilePanel } from "@/components/admin/card-reconcile-saved";
+import { CardDownloadGuide } from "@/components/admin/card-download-guide";
 import { getSavedReconcile } from "@/lib/cards/saved-server";
 import { currentMonthKst } from "@/lib/dates";
 import { MONTH } from "@/lib/tax/closing";
@@ -36,7 +37,7 @@ async function Content({ params, searchParams }: Pick<PageProps<"/workspace/[id]
   const [{ id }, sp] = await Promise.all([params, searchParams]);
   const membership = await requireWorkspace(id, { admin: true });
   const supabase = await createClient();
-  const { data: cards } = await supabase.from("corporate_cards").select("last4, nickname, holder:members(name)").eq("company_id", membership.company_id);
+  const { data: cards } = await supabase.from("corporate_cards").select("last4, nickname, is_active, issuer, card_kind, holder:members(name)").eq("company_id", membership.company_id);
   const holders = Object.fromEntries((cards ?? []).map((c) => [c.last4, `${c.nickname}${(c.holder as { name: string } | null)?.name ? ` · ${(c.holder as { name: string }).name}` : ""}`]));
   // 저장된 대조 결과(D-154): 기본은 지난달(보통 지난달을 마감한다)
   const months = recentMonths(currentMonthKst());
@@ -64,6 +65,7 @@ async function Content({ params, searchParams }: Pick<PageProps<"/workspace/[id]
           {Number(month.slice(5))}월 대조 결과가 아직 없어요. 아래에서 카드 내역을 올려 대조하고 저장해 주세요.
         </p>
       )}
+      <CardDownloadGuide cards={(cards ?? []).filter((c) => c.is_active)} month={month} settingsHref={`/workspace/${id}/admin/corporate-cards`} />
       <ReconcileView base={`/workspace/${id}`} holders={holders} />
     </div>
   );

@@ -299,6 +299,8 @@
 | bin6 | text | null, 숫자 6자리 | 카드번호 앞 6자리(BIN, D-083). 예전 카드는 null |
 | last4 | text | not null, 숫자 4자리, unique(company_id, bin6, last4) nulls not distinct where is_active | 카드 끝 4자리. **카드번호 전체(가운데 6자리)·유효기간·CVC는 저장하지 않는다** |
 | holder_member_id | uuid | FK members, null | 담당자(표시용) |
+| issuer | text | null, check(shinhan·kb·samsung·hyundai·hana·woori·lotte·bc·nh·other) | 카드사(D-323). 예전 카드는 null |
+| card_kind | text | null, check(corporate·business) | 법인 명의 / 대표자 명의 사업용 카드(D-323) |
 | is_active | boolean | not null, default true | 해지 시 false (삭제 대신) |
 
 ### 2.6a `account_titles` / `account_title_mappings` — 계정과목 (D-036, `spec/features/account-titles.md`)

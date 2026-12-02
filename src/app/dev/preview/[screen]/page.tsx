@@ -869,9 +869,9 @@ async function Preview({
           <CorporateCardsHeading />
           <CorporateCardsView
             cards={[
-              { id: "c1", nickname: "대표 법인카드", bin6: "532712", last4: "7890", is_active: true, holder_member_id: "p1", holder_name: "김대표", month_total: 1284000 },
-              { id: "c2", nickname: "영업팀 공용카드 (서울·부산 지사 함께 사용)", bin6: null, last4: "1234", is_active: true, holder_member_id: null, holder_name: null, month_total: 0 },
-              { id: "c3", nickname: "해지한 예전 카드", bin6: "943011", last4: "5555", is_active: false, holder_member_id: null, holder_name: null, month_total: 0 },
+              { id: "c1", nickname: "대표 법인카드", bin6: "532712", last4: "7890", is_active: true, holder_member_id: "p1", holder_name: "김대표", month_total: 1284000, issuer: "shinhan", card_kind: "corporate" },
+              { id: "c2", nickname: "영업팀 공용카드 (서울·부산 지사 함께 사용)", bin6: null, last4: "1234", is_active: true, holder_member_id: null, holder_name: null, month_total: 0, issuer: null, card_kind: null },
+              { id: "c3", nickname: "해지한 예전 카드", bin6: "943011", last4: "5555", is_active: false, holder_member_id: null, holder_name: null, month_total: 0, issuer: "kb", card_kind: "business" },
             ]}
             members={[{ id: "p1", name: "김대표" }, { id: "p2", name: "박관리" }]}
             preview

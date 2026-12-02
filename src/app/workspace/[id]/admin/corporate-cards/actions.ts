@@ -3,6 +3,7 @@
 import { refresh } from "next/cache";
 import { getMembership } from "@/lib/auth/session";
 import { messageForDbError } from "@/lib/errors";
+import { isCardKind, isIssuer } from "@/lib/cards/issuers";
 import { createClient } from "@/lib/supabase/server";
 import type { ActionResult } from "../actions";
 
@@ -15,7 +16,8 @@ function errorMessage(error: { code?: string; message?: string }): string {
   return messageForDbError(error);
 }
 
-export type CardInput = { nickname: string; bin6: string; last4: string; holderMemberId: string | null };
+// 카드사·카드 종류(D-323): 새 카드는 꼭 고르고, 예전 카드는 수정 때 넣을 수 있다(비우면 그대로)
+export type CardInput = { nickname: string; bin6: string; last4: string; holderMemberId: string | null; issuer: string; cardKind: string };
 
 export async function addCardAction(input: CardInput): Promise<ActionResult> {
   const membership = await getMembership();
@@ -24,6 +26,8 @@ export async function addCardAction(input: CardInput): Promise<ActionResult> {
   const last4 = input.last4.replace(/\D/g, "");
   if (!/^\d{6}$/.test(bin6)) return { error: "카드번호 앞 6자리를 숫자로 입력해 주세요." };
   if (!/^\d{4}$/.test(last4)) return { error: "카드번호 뒤 4자리를 숫자로 입력해 주세요." };
+  if (!isIssuer(input.issuer)) return { error: "카드사를 골라 주세요." };
+  if (!isCardKind(input.cardKind)) return { error: "카드 종류(법인 명의 / 대표자 명의)를 골라 주세요." };
   const supabase = await createClient();
   const { error } = await supabase.from("corporate_cards").insert({
     company_id: membership.company_id,
@@ -31,6 +35,8 @@ export async function addCardAction(input: CardInput): Promise<ActionResult> {
     bin6,
     last4,
     holder_member_id: input.holderMemberId || null,
+    issuer: input.issuer,
+    card_kind: input.cardKind,
   });
   if (error) return { error: errorMessage(error) };
   refresh();
@@ -41,10 +47,19 @@ export async function addCardAction(input: CardInput): Promise<ActionResult> {
 export async function updateCardAction(id: string, input: Omit<CardInput, "last4">): Promise<ActionResult> {
   const bin6 = input.bin6.replace(/\D/g, "");
   if (bin6 && !/^\d{6}$/.test(bin6)) return { error: "카드번호 앞 6자리를 숫자로 입력해 주세요." };
+  if (input.issuer && !isIssuer(input.issuer)) return { error: "카드사를 다시 골라 주세요." };
+  if (input.cardKind && !isCardKind(input.cardKind)) return { error: "카드 종류를 다시 골라 주세요." };
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("corporate_cards")
-    .update({ nickname: input.nickname.trim(), holder_member_id: input.holderMemberId || null, ...(bin6 ? { bin6 } : {}), updated_at: new Date().toISOString() })
+    .update({
+      nickname: input.nickname.trim(),
+      holder_member_id: input.holderMemberId || null,
+      ...(bin6 ? { bin6 } : {}),
+      ...(input.issuer ? { issuer: input.issuer } : {}),
+      ...(input.cardKind ? { card_kind: input.cardKind } : {}),
+      updated_at: new Date().toISOString(),
+    })
     .eq("id", id)
     .select("id");
   if (error) return { error: errorMessage(error) };

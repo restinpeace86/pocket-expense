@@ -140,6 +140,8 @@ export type CorporateCardRow = {
   holder_member_id: string | null;
   holder_name: string | null;
   month_total: number;
+  issuer: string | null; // D-323 카드사(예전 카드는 없음)
+  card_kind: string | null;
 };
 
 export async function getCorporateCards(companyId: string, monthStart: string, monthEnd: string) {
@@ -147,7 +149,7 @@ export async function getCorporateCards(companyId: string, monthStart: string, m
   const [{ data: cards }, { data: items }, { data: members }] = await Promise.all([
     supabase
       .from("corporate_cards")
-      .select("id, nickname, bin6, last4, is_active, holder_member_id, holder:members(name)")
+      .select("id, nickname, bin6, last4, is_active, holder_member_id, issuer, card_kind, holder:members(name)")
       .eq("company_id", companyId)
       .order("is_active", { ascending: false })
       .order("created_at"),
@@ -172,6 +174,8 @@ export async function getCorporateCards(companyId: string, monthStart: string, m
     holder_member_id: c.holder_member_id,
     holder_name: (c.holder as { name: string } | null)?.name ?? null,
     month_total: totals.get(c.id) ?? 0,
+    issuer: c.issuer,
+    card_kind: c.card_kind,
   }));
   return { cards: rows, members: members ?? [] };
 }

@@ -3107,33 +3107,39 @@ export type Database = {
       corporate_cards: {
         Row: {
           bin6: string | null
+          card_kind: string | null
           company_id: string
           created_at: string
           holder_member_id: string | null
           id: string
           is_active: boolean
+          issuer: string | null
           last4: string
           nickname: string
           updated_at: string
         }
         Insert: {
           bin6?: string | null
+          card_kind?: string | null
           company_id: string
           created_at?: string
           holder_member_id?: string | null
           id?: string
           is_active?: boolean
+          issuer?: string | null
           last4: string
           nickname: string
           updated_at?: string
         }
         Update: {
           bin6?: string | null
+          card_kind?: string | null
           company_id?: string
           created_at?: string
           holder_member_id?: string | null
           id?: string
           is_active?: boolean
+          issuer?: string | null
           last4?: string
           nickname?: string
           updated_at?: string
