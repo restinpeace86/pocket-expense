@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { CardReconcileStatus } from "@/components/admin/card-reconcile-status";
+import { getCardSkip } from "@/lib/cards/skip-server";
 import { getSavedReconcile } from "@/lib/cards/saved-server";
 import { TaxClosingView } from "@/components/admin/tax-closing-view";
 import { SectionHeading } from "@/components/ui/help";
@@ -63,7 +64,7 @@ async function Export({ params, searchParams }: Pick<PageProps<"/workspace/[id]/
   const supabase = await createClient();
   const [y0, m0] = month.split("-").map(Number);
   const nextFirst = new Date(Date.UTC(y0, m0, 1)).toISOString().slice(0, 10);
-  const [res, { data: templates }, { data: downloads }, cardRec, hometax, holidays, { data: pendingItems }, requests, formatRequests, exportOptions, cardCount] = await Promise.all([
+  const [res, { data: templates }, { data: downloads }, cardRec, hometax, holidays, { data: pendingItems }, requests, formatRequests, exportOptions, cardCount, cardSkip] = await Promise.all([
     getTaxMonth(month),
     supabase.rpc("my_company_tax_templates"),
     supabase.from("tax_export_downloads").select("id, actor_kind, actor_name, office_name, month, kind, template_name, row_count, closed, created_at").order("created_at", { ascending: false }).limit(20),
@@ -76,6 +77,7 @@ async function Export({ params, searchParams }: Pick<PageProps<"/workspace/[id]/
     listFormatRequests(membership.company_id),
     getExportOptions(membership.company_id),
     supabase.from("corporate_cards").select("id", { count: "exact", head: true }).eq("company_id", membership.company_id).eq("is_active", true),
+    getCardSkip(membership.company_id, month),
   ]);
   const hasCards = (cardCount.count ?? 0) > 0;
   // 확인 요청을 열어 봤음(D-196)
@@ -105,7 +107,7 @@ async function Export({ params, searchParams }: Pick<PageProps<"/workspace/[id]/
         </div>
       )}
       {/* 이번 달 카드 내역 대조 상태(D-111, D-154): 막지 않고 보여 주며, 결과는 세무 엑셀 카드 대조 결과 시트로 함께 넘어간다 */}
-      <CardReconcileStatus saved={cardRec} month={month} href={`/workspace/${id}/admin/corporate-cards/reconcile?month=${month}`} recommend={hasCards} />
+      <CardReconcileStatus saved={cardRec} month={month} href={`/workspace/${id}/admin/corporate-cards/reconcile?month=${month}`} recommend={hasCards} skip={cardSkip} />
       {/* 우리 세무사무소가 올린 결산 양식으로 받기 (D-150) */}
       <TemplateDownloads
         templates={(templates ?? []).map((t) => ({ id: t.id, name: t.name, target: t.target as TemplateTarget }))}

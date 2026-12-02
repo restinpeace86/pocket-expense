@@ -177,3 +177,22 @@ export async function createRecurringFromCardAction(recurringId: string, row: Ca
   refresh();
   return { ok: true };
 }
+
+// 카드 대조 안내 미루기(days = 7) · 이번 달 안 보기(days = null) · 다시 보기 (D-324). 회사 관리자만(DB 함수가 확인)
+export async function skipCardReconcileAction(month: string, days: 7 | null): Promise<{ error: string | null }> {
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) return { error: "달을 다시 골라 주세요." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("skip_card_reconcile", days === null ? { p_month: month } : { p_month: month, p_days: days });
+  if (error) return { error: messageForDbError(error) };
+  refresh();
+  return { error: null };
+}
+
+export async function unskipCardReconcileAction(month: string): Promise<{ error: string | null }> {
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) return { error: "달을 다시 골라 주세요." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("unskip_card_reconcile", { p_month: month });
+  if (error) return { error: messageForDbError(error) };
+  refresh();
+  return { error: null };
+}

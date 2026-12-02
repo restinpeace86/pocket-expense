@@ -2058,6 +2058,38 @@ export type Database = {
           },
         ]
       }
+      card_reconcile_skips: {
+        Row: {
+          company_id: string
+          created_at: string
+          created_by_name: string | null
+          month: string
+          until: string | null
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          created_by_name?: string | null
+          month: string
+          until?: string | null
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          created_by_name?: string | null
+          month?: string
+          until?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "card_reconcile_skips_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       card_reconciliations: {
         Row: {
           cancelled: number
@@ -6775,6 +6807,10 @@ export type Database = {
         Returns: undefined
       }
       storage_addon_grant: { Args: { p_request: string }; Returns: Json }
+      skip_card_reconcile: {
+        Args: { p_days?: number; p_month: string }
+        Returns: undefined
+      }
       storage_addon_reject: {
         Args: { p_reason: string; p_request: string }
         Returns: Json
@@ -6895,6 +6931,7 @@ export type Database = {
         Args: { p_member_id: string }
         Returns: undefined
       }
+      unskip_card_reconcile: { Args: { p_month: string }; Returns: undefined }
       update_company_settings: {
         Args: {
           p_business_number: string

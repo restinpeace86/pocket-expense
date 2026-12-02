@@ -1,13 +1,27 @@
 import { AlertTriangle, ArrowRight, CheckCircle2, CreditCard, FileSpreadsheet } from "lucide-react";
 import Link from "next/link";
 import { reconcileStatus, type SavedReconcile } from "@/lib/cards/saved";
+import type { CardSkipState } from "@/lib/cards/skip";
+import { CardSkipButtons } from "./card-skip-buttons";
 
 // 세무 마감 화면·세무사무소 화면의 '이번 달 카드 내역 대조' 상태 (D-154). 막지는 않고 보여 준다.
 // D-190: 세무사무소(href 없음)는 대조한 달만 보인다. 회사(href)는 법인카드를 쓰는 회사(recommend)면 안 한 달을 '권장' 카드로 크게 — 월말마다 하게 유도
-export function CardReconcileStatus({ saved, month, href, recommend = false }: { saved: SavedReconcile | null; month: string; href?: string; recommend?: boolean }) {
+// D-324: 회사가 [1주일 뒤에 다시 보기]·[이번 달은 안 할게요]를 누르면 권장 칸 대신 한 줄 + [다시 보기]
+export function CardReconcileStatus({ saved, month, href, recommend = false, skip }: { saved: SavedReconcile | null; month: string; href?: string; recommend?: boolean; skip?: CardSkipState }) {
   const s = reconcileStatus(saved);
   const [, m] = month.split("-").map(Number);
   if (s.kind === "none" && !href) return null;
+  if (s.kind === "none" && href && recommend && skip?.active) {
+    return (
+      <section className="flex flex-col gap-2 rounded-xl border border-zinc-200 bg-white px-4 py-3 text-sm sm:flex-row sm:items-center sm:justify-between" aria-label="법인카드 내역 대조" data-card-reconcile-skipped>
+        <span className="flex min-w-0 items-center gap-2 text-zinc-700">
+          <CreditCard className="size-4 shrink-0 text-zinc-400" aria-hidden />
+          <span className="break-keep">{m}월 법인카드 내역 대조: 안 함</span>
+        </span>
+        <CardSkipButtons month={month} skip={skip} />
+      </section>
+    );
+  }
   if (s.kind === "none" && href && recommend) {
     return (
       <section className="rounded-xl border-2 border-amber-300 bg-amber-50 p-4 shadow-sm" aria-label="법인카드 내역 대조 권장">
@@ -41,10 +55,13 @@ export function CardReconcileStatus({ saved, month, href, recommend = false }: {
             </details>
           </div>
         </div>
-        <Link href={href} className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-amber-500 px-4 text-sm font-semibold text-white hover:bg-amber-600 sm:w-auto">
-          카드 내역 올리고 대조하기
-          <ArrowRight className="size-4" aria-hidden />
-        </Link>
+        <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+          <Link href={href} className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-amber-500 px-4 text-sm font-semibold text-white hover:bg-amber-600 sm:w-auto">
+            카드 내역 올리고 대조하기
+            <ArrowRight className="size-4" aria-hidden />
+          </Link>
+          {skip && <CardSkipButtons month={month} skip={skip} />}
+        </div>
       </section>
     );
   }

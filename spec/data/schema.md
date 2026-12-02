@@ -303,6 +303,15 @@
 | card_kind | text | null, check(corporate·business) | 법인 명의 / 대표자 명의 사업용 카드(D-323) |
 | is_active | boolean | not null, default true | 해지 시 false (삭제 대신) |
 
+### 2.5b `card_reconcile_skips` — 카드 대조 안내 미루기 (D-324)
+| 컬럼 | 타입 | 제약 | 설명 |
+|---|---|---|---|
+| company_id | uuid | FK companies, PK | |
+| month | text | PK, YYYY-MM | 마감할 달 |
+| until | date | null | null = 그 달 안 봄, 날짜 = 그날 전까지 미룸 |
+| created_by_name | text | null | 누른 관리자 |
+- 쓰기는 `skip_card_reconcile(p_month, p_days)`·`unskip_card_reconcile(p_month)`(관리자), 읽기는 그 회사 관리자.
+
 ### 2.6a `account_titles` / `account_title_mappings` — 계정과목 (D-036, `spec/features/account-titles.md`)
 `account_titles`
 | 컬럼 | 타입 | 제약 | 설명 |

@@ -40,3 +40,17 @@ describe("월 마감 도우미 단계(D-315)", () => {
     expect(showClosingHomeCard({ month: "2026-12", today: "2027-01-02", closed: false, hasWork: true })).toBe(true);
   });
 });
+
+describe("카드 대조 안내 미루기(D-324)", () => {
+  it("이번 달 안 보기 = 끝난 단계, 미루기 = 남았지만 지금 단계에서 빠짐", () => {
+    const off = closingSteps({ ...base, cardSkip: { active: true, until: null } });
+    expect(off[1]).toMatchObject({ done: true, status: "이번 달은 안 함" });
+    const sn = closingSteps({ ...base, cardSkip: { active: true, until: "2026-11-10" } });
+    expect(sn[1]).toMatchObject({ done: false, snoozed: true, status: "11/10까지 미룸" });
+    expect(closingProgress(sn).current?.key).toBe("handoff");
+    expect(closingProgress(sn).done).toBe(1);
+  });
+  it("대조를 했으면 미루기와 관계없이 결과대로", () => {
+    expect(closingSteps({ ...base, card: { kind: "done", total: 0 }, cardSkip: { active: true, until: null } })[1].status).toBe("모두 맞음");
+  });
+});

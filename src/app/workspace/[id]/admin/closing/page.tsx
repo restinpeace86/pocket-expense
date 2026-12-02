@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 import { ClosingHandoffButton } from "@/components/admin/closing-handoff";
+import { CardSkipButtons } from "@/components/admin/card-skip-buttons";
 import { HometaxFiles } from "@/components/tax-office/hometax-files";
 import { SectionHeading } from "@/components/ui/help";
 import { closingProgress, closingSteps, type ClosingStepKey } from "@/lib/admin/closing-wizard";
@@ -79,6 +80,7 @@ async function Content({ params, searchParams }: { params: PageProps<"/workspace
         <Link href={`${base}/corporate-cards/reconcile?month=${month}`} className={`${btn} ${input.card.kind === "done" ? "border border-zinc-300 bg-white text-zinc-800 hover:bg-zinc-50" : "bg-brand-600 text-white hover:bg-brand-700"} sm:self-start`}>
           {input.card.kind === "none" ? "카드 내역 올리고 대조하기" : input.card.kind === "open" ? "남은 건 처리하기" : "대조 결과 보기"} <ArrowRight className="size-4" aria-hidden />
         </Link>
+        {input.card.kind === "none" && input.cardSkip && <CardSkipButtons month={month} skip={input.cardSkip} />}
       </>
     ),
     handoff: input.closed ? (

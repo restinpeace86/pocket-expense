@@ -1,6 +1,7 @@
 import "server-only";
 import { reconcileStatus } from "@/lib/cards/saved";
 import { getSavedReconcile } from "@/lib/cards/saved-server";
+import { getCardSkip } from "@/lib/cards/skip-server";
 import { listHometax } from "@/lib/hometax/server";
 import { createClient } from "@/lib/supabase/server";
 import { getTaxMonth } from "@/lib/tax/closing";
@@ -13,13 +14,14 @@ export async function getClosingData(companyId: string, month: string): Promise<
   const supabase = await createClient();
   const [y, m] = month.split("-").map(Number);
   const nextFirst = new Date(Date.UTC(y, m, 1)).toISOString().slice(0, 10);
-  const [res, saved, hometax, { data: pendingItems }, options, cardCount] = await Promise.all([
+  const [res, saved, hometax, { data: pendingItems }, options, cardCount, cardSkip] = await Promise.all([
     getTaxMonth(month),
     getSavedReconcile(companyId, month),
     listHometax(companyId, month),
     supabase.from("expense_items").select("claim_id, expense_claims!inner(status)").eq("company_id", companyId).eq("expense_claims.status", "submitted").lt("expense_date", nextFirst).limit(1000),
     getExportOptions(companyId),
     supabase.from("corporate_cards").select("id", { count: "exact", head: true }).eq("company_id", companyId).eq("is_active", true),
+    getCardSkip(companyId, month),
   ]);
   if (!res.ok) return null;
   const st = reconcileStatus(saved);
@@ -29,6 +31,7 @@ export async function getClosingData(companyId: string, month: string): Promise<
       pendingClaims: new Set((pendingItems ?? []).map((i) => i.claim_id)).size,
       hasCards: (cardCount.count ?? 0) > 0,
       card: st.kind === "none" ? { kind: "none" } : st.kind === "open" ? { kind: "open", open: st.open, total: st.total } : { kind: "done", total: st.total },
+      cardSkip,
       hometaxFiles: hometax.length,
       closed: res.data.status === "closed",
       officeName: options.officeName,
