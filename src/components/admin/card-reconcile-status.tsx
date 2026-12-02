@@ -37,7 +37,7 @@ export function CardReconcileStatus({ saved, month, href, recommend = false }: {
                 <li>3. 엑셀(또는 CSV)로 저장해요. 이용일·가맹점·금액·카드번호가 들어 있으면 돼요(카드사마다 칸 이름이 달라도 알아서 찾아요).</li>
                 <li>4. 아래 버튼으로 올리고, 맞지 않는 건마다 처리(개인 사용·결의서 작성 요청·세무사 확인 필요 등)를 골라요.</li>
               </ol>
-              <p className="mt-1.5 text-xs text-zinc-500">홈택스에서 받은 카드 내역으로 대조하는 기능은 준비 중이에요.</p>
+              <p className="mt-1.5 text-xs text-zinc-500">홈택스 &lsquo;사업용 신용카드&rsquo; 자료는 다음 달 15일쯤에야 들어와서, 마감 때는 카드사 내역으로 대조해요.</p>
             </details>
           </div>
         </div>

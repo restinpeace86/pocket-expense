@@ -19,6 +19,11 @@ describe("월말 마감 알림 문구 (D-161·D-166)", () => {
     expect(m.text).not.toContain("홈택스");
     expect(m.text).toContain("10/2까지 승인 또는 반려");
   });
+  it("D-322: 홈택스 자료는 1일·3일·5일 어디서도 요구하지 않음", () => {
+    expect(closingNotice({ ...base, kind: "week_start" }).text).toBe("[한빛] 지출 마감 주간이 시작됐어요. 직원 청구 마감은 10/2, 9월분 세무 마감은 10/2까지예요.");
+    expect(closingNotice({ ...base, kind: "hometax_missing", pending: 2, hometaxMissing: true }).text).not.toContain("홈택스");
+    expect(closingNotice({ ...base, kind: "close_due", closed: false, hometaxMissing: true }).text).not.toContain("홈택스");
+  });
   it("대기 없으면 기존 문구·월 마감 도우미 버튼(D-315)", () => {
     const m = closingNotice({ ...base, kind: "close_due", pending: 0, closed: false });
     expect(m.buttonLabel).toBe("월 마감 순서대로 하기");

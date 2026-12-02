@@ -19,7 +19,7 @@ export function ClosingHomeCard({ href, month, done, total, due, overdue }: { hr
         <ChevronRight className="size-4 shrink-0 text-zinc-500 group-hover:text-zinc-900" aria-hidden />
       </span>
       <span className="break-keep text-sm text-zinc-700">
-        결재 정리 → {total === 4 ? "카드 대조 → " : ""}홈택스 자료 → 세무사무소에 넘기기, 순서대로 안내해 드려요.
+        결재 정리 → {total === 3 ? "카드 대조 → " : ""}세무사무소에 넘기기, 순서대로 안내해 드려요.
       </span>
       <span className="flex items-center gap-2 text-xs tabular-nums text-zinc-600">
         <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-white">

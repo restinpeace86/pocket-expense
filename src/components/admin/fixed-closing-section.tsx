@@ -26,14 +26,15 @@ export function FixedClosingSection({ dates }: { dates: ClosingDates }) {
         <div className="rounded-lg bg-zinc-50 px-3 py-2.5">
           <dt className="text-sm font-medium text-zinc-900">세무 마감 · 매월 5일</dt>
           <dd className="mt-0.5 break-keep text-sm text-zinc-600">
-            관리자가 홈택스 자료를 올리고 지난달을 마감해 세무사무소에 넘겨요. {m}분은 <b className="text-zinc-900">{withDay(dates.taxDue)}</b>까지.
+            관리자가 결재를 정리하고 지난달을 마감해 세무사무소에 넘겨요. {m}분은 <b className="text-zinc-900">{withDay(dates.taxDue)}</b>까지.
           </dd>
         </div>
       </dl>
       <ul className="mt-3 flex list-disc flex-col gap-1 pl-5 text-sm text-zinc-600">
         <li className="break-keep">마감일이 주말·공휴일이면 앞 영업일로 당겨져요(위 날짜는 이미 당긴 날짜예요).</li>
         <li className="break-keep">청구 마감이 지나서 올린 지난달 영수증도 상신은 돼요. 대신 다음 달 정산(다음 세무 마감)으로 넘어가요.</li>
-        <li className="break-keep">관리자에게 1일(마감 주간 시작)·3일(홈택스 자료를 아직 안 올렸을 때)·5일(아직 마감 안 했을 때) 알림이 가고, 직원에게는 청구 마감 3일 전·당일 알림이 가요.</li>
+        <li className="break-keep">관리자에게 1일(마감 주간 시작)·3일(승인 대기나 법인카드 대조가 남았을 때)·5일(아직 마감 안 했을 때) 알림이 가고, 직원에게는 청구 마감 3일 전·당일 알림이 가요.</li>
+        <li className="break-keep">홈택스 자료는 마감에 필요 없어요. 세무사가 홈택스에서 직접 받지 않는 경우에만 올리면 되고, 사업용 신용카드 매입은 다음 달 15일쯤 홈택스에 들어와요.</li>
       </ul>
     </section>
   );

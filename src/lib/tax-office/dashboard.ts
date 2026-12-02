@@ -32,7 +32,6 @@ export function todoItems(s: ClientStatus | null): string[] {
   if (s.unread > 0) out.push(`새 확인 요청 ${s.unread}`);
   if ((s.missing_receipts ?? 0) > 0) out.push(`영수증 없는 지출 ${s.missing_receipts}`);
   if ((s.pending_claims ?? 0) > 0) out.push(`승인 대기 ${s.pending_claims}`);
-  if (s.hometax_missing) out.push("홈택스 안 올림");
   if (s.requests_open > 0) out.push(`답변 대기 ${s.requests_open}${s.requests_acked ? `(확인함 ${s.requests_acked})` : ""}`);
   if (s.requests_answered > 0) out.push(`답변 옴 ${s.requests_answered}`);
   return out;
@@ -41,7 +40,7 @@ export function todoItems(s: ClientStatus | null): string[] {
 // 할 일 점수(많을수록 위): 새 요청·영수증 없음이 가장 급하고, 그다음 마감 전
 export function todoScore(s: ClientStatus | null): number {
   if (!s) return 0;
-  return s.unread * 100 + (s.missing_receipts ?? 0) * 10 + s.requests_open * 10 + (s.pending_claims ?? 0) * 5 + s.requests_answered * 5 + (s.hometax_missing ? 3 : 0) + (s.closed ? 0 : 2);
+  return s.unread * 100 + (s.missing_receipts ?? 0) * 10 + s.requests_open * 10 + (s.pending_claims ?? 0) * 5 + s.requests_answered * 5 + (s.closed ? 0 : 2);
 }
 
 export type Filter = "all" | "open" | "closed" | "todo" | "unchecked";

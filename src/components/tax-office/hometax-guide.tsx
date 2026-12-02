@@ -2,9 +2,9 @@ import { ExternalLink } from "lucide-react";
 
 // 홈택스에서 매달 매입 자료 내려받는 방법(D-315). 홈택스 메뉴 이름은 개편마다 바뀌어서 '위 검색창에 넣을 말'로 안내한다
 const ITEMS = [
-  { kind: "전자세금계산서(매입)", search: "세금계산서 목록조회", how: "[매입]을 고르고" },
+  { kind: "전자세금계산서(매입)", search: "세금계산서 목록조회", how: "[매입]을 고르고", note: "판매자가 다음 달 10일까지 발급할 수 있어서 10일이 지나야 다 모여요" },
   { kind: "현금영수증(매입)", search: "현금영수증 매입내역", how: "" },
-  { kind: "사업용 신용카드(매입)", search: "사업용 신용카드 사용내역", how: "", note: "홈택스에 사업용 카드를 등록한 경우에만 나와요" },
+  { kind: "사업용 신용카드(매입)", search: "사업용 신용카드 사용내역", how: "[매입세액 공제 확인/변경]을 누르고", note: "홈택스에 사업용 카드를 등록한 경우에만 나오고, 다음 달 15일쯤 들어와요" },
 ];
 
 export function HometaxGuide({ month, open = false }: { month: string; open?: boolean }) {

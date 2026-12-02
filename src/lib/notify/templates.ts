@@ -165,7 +165,8 @@ export function recurringReady(p: { companyId: string; claimId: string | null; s
   };
 }
 
-// 월말 마감 알림 (D-161, 개선사항 1): 1일 마감 주간 시작 / 3일 홈택스 자료 미업로드 / 5일 세무 마감 당일. 날짜는 영업일로 당긴 날
+// 월말 마감 알림 (D-161, 개선사항 1): 1일 마감 주간 시작 / 3일 남은 일(승인 대기·법인카드 대조) / 5일 세무 마감 당일. 날짜는 영업일로 당긴 날
+// D-322: 홈택스 자료는 마감 필수가 아니라 알림에서 요구하지 않는다(3일 kind 이름 hometax_missing은 DB 값이라 그대로 둠)
 export type ClosingKind = "week_start" | "hometax_missing" | "close_due";
 // pending: 지난달까지 쓴 영수증이 든 승인 대기 결의서 수 — 3일·5일에는 승인·반려 독촉을 앞에 둔다(D-166)
 export type ClosingNoticeInput = {
@@ -188,13 +189,12 @@ export function closingNotice(p: ClosingNoticeInput): BuiltMessage {
   const nag = p.kind !== "week_start" && pending > 0;
   const parts: string[] = [];
   if (p.kind === "week_start") {
-    parts.push(`지출 마감 주간이 시작됐어요. 직원 청구 마감은 ${md(p.cutoff)}, ${m}분 세무 마감은 ${md(p.due)}까지예요. 홈택스에서 ${m} 세금계산서·카드 매입 자료를 내려받아 올려 주세요.`);
+    parts.push(`지출 마감 주간이 시작됐어요. 직원 청구 마감은 ${md(p.cutoff)}, ${m}분 세무 마감은 ${md(p.due)}까지예요.`);
     if (pending > 0) parts.push(`승인 대기 결의서 ${pending}건도 마감 전에 승인 또는 반려해 주세요.`);
     if (p.hasCards) parts.push(`법인카드는 카드사에서 ${m} 사용 내역 파일을 내려받아 [법인카드 내역 대조]에 올려 주세요. 세무사와 크로스체크가 돼요.`);
   } else {
     if (p.kind === "close_due") parts.push(`오늘(${md(p.due)})이 ${m} 지출 세무 마감일이에요.`);
     if (nag) parts.push(`${m}까지 쓴 결의서 ${pending}건이 아직 승인 대기 중이에요. ${p.kind === "close_due" ? "오늘" : `${md(p.due)}`}까지 승인 또는 반려해 주세요. 처리하지 않으면 ${m} 세무 자료에서 빠져요.`);
-    if (p.kind === "hometax_missing" && (p.hometaxMissing ?? true)) parts.push(`${m} 홈택스 자료가 아직 올라오지 않았어요. ${md(p.due)}까지 올려 주세요.`);
     if (p.cardMissing && !p.closed) parts.push(`${m} 법인카드 내역 대조를 아직 안 했어요. 카드사 사용 내역 파일을 올리면 결의서 없는 결제를 찾아 주고, 결과가 세무사에게 함께 넘어가요.`);
     if (p.kind === "close_due" && !p.closed) parts.push("누락 내역을 확인하고 마감을 완료해 주세요.");
   }
