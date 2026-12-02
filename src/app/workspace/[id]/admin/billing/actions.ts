@@ -11,6 +11,7 @@ import { storageErrorText } from "@/lib/billing/storage";
 import { notifyOps } from "@/lib/ops-notify/server";
 import { chargeCompany, portoneReady } from "@/lib/billing/server";
 import { phoneDigits } from "@/lib/billing/portone-format";
+import { subscriptionCharge } from "@/lib/billing/checkout";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 // 이벤트 추가 지급 배너 [확인] (pricing-policy.md §5). 관리자 이상, 자기 회사만(RLS companies_update).
@@ -93,7 +94,8 @@ async function billingAdmin() {
 
 // 결제하기/카드 바꾸기: 고른 구성을 저장하고 포트원(이니시스) 카드 등록창에 넘길 값을 돌려준다(비밀 키는 주지 않음)
 // 이니시스는 구매자 이름·이메일·휴대폰이 필요 → 회사 이름 + 결제하는 관리자의 로그인 이메일·내 정보 휴대폰
-export type PrepareBilling = { ok: true; storeId: string; channelKey: string; customerKey: string; customerName: string; email: string; phone: string };
+// displayAmount·planName: 카드 등록창(KG이니시스)에 보일 상품명·매월 결제 금액(VAT 포함) — 카드사 심사 요건(2026-12-02 이니시스 요청)
+export type PrepareBilling = { ok: true; storeId: string; channelKey: string; customerKey: string; customerName: string; email: string; phone: string; displayAmount: number; planName: string };
 export async function prepareBillingAction(plan: string, gb: number): Promise<PrepareBilling | { ok: false; error: string }> {
   const m = await billingAdmin();
   if (!m) return { ok: false, error: messageForDbError({ message: "NOT_ALLOWED" }) };
@@ -104,8 +106,24 @@ export async function prepareBillingAction(plan: string, gb: number): Promise<Pr
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("billing_prepare", { p_plan: plan, p_storage: gb });
   if (error || !data) return { ok: false, error: billingError(error?.message ?? "") };
-  const [{ data: user }, { data: me }] = await Promise.all([supabase.auth.getUser(), supabase.from("members").select("phone").eq("id", m.member_id).maybeSingle()]);
-  return { ok: true, storeId, channelKey, customerKey: data, customerName: m.company_name.slice(0, 50), email: (user.user?.email ?? "").slice(0, 100), phone: phoneDigits(me?.phone) };
+  const [{ data: user }, { data: me }, { data: planRow }, { data: addon }] = await Promise.all([
+    supabase.auth.getUser(),
+    supabase.from("members").select("phone").eq("id", m.member_id).maybeSingle(),
+    supabase.from("billing_plans").select("name, monthly_price").eq("code", plan).maybeSingle(),
+    gb > 0 ? supabase.from("storage_addons").select("monthly_price").eq("storage_gb", gb).maybeSingle() : Promise.resolve({ data: null }),
+  ]);
+  const monthly = subscriptionCharge(planRow?.monthly_price ?? 0, addon?.monthly_price ?? 0, false).total;
+  return {
+    ok: true,
+    storeId,
+    channelKey,
+    customerKey: data,
+    customerName: m.company_name.slice(0, 50),
+    email: (user.user?.email ?? "").slice(0, 100),
+    phone: phoneDigits(me?.phone),
+    displayAmount: monthly,
+    planName: (planRow?.name ?? "").slice(0, 20),
+  };
 }
 
 // 구성 바꾸기(첫 결제 전이면 바로, 결제 중이면 다음 결제일부터)

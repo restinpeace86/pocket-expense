@@ -32,7 +32,9 @@ export async function openCardWindow(companyId: string, plan: string, gb: number
       channelKey: r.channelKey,
       billingKeyMethod: "CARD",
       issueId: issueId(r.customerKey),
-      issueName: `${BRAND.name} 월 구독 카드 등록`,
+      // 카드사 심사: 등록창에 상품명과 매월 결제 금액(VAT 포함)이 보여야 한다(이니시스 2026-12-02 요청)
+      issueName: `${BRAND.name} ${r.planName ? `${r.planName} ` : ""}월 정기결제`,
+      ...(r.displayAmount > 0 ? { displayAmount: r.displayAmount, currency: "KRW" as const } : {}),
       customer: { customerId: r.customerKey, fullName: r.customerName, email: r.email || undefined, phoneNumber: r.phone || undefined },
       offerPeriod: { interval: "1m" },
       redirectUrl: cardUrl,
