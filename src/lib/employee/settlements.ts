@@ -1,8 +1,6 @@
 import "server-only";
 import { formatDateTimeKst } from "@/lib/claims/format";
-import { currentMonthKst, todayKst } from "@/lib/dates";
-import { claimSettleMonth, kstDate, payoutDate } from "@/lib/expense/deadline";
-import { getHolidays } from "@/lib/expense/holidays";
+import { currentMonthKst } from "@/lib/dates";
 import { createClient } from "@/lib/supabase/server";
 
 // 화면 E-03 정산 내역 (worker-timeline.md): 정산이 필요한 내 결의서(승인됨=정산 대기, 지급 완료). 본인 것만
@@ -19,26 +17,22 @@ export type SettlementCard = {
   corporateCount: number;
   payout: number;
   payback: number;
-  payoutDue: string | null; // 지급 예정일(D-330) — 회사가 정산 지급일을 정했고 정산 대기일 때만
   items: SettlementItem[]; // 사비 항목
 };
 
 export async function getMySettlements(companyId: string, memberId: string) {
   const supabase = await createClient();
-  const [{ data: claims }, { data: bank }, { data: co }, holidays] = await Promise.all([
+  const [{ data: claims }, { data: bank }] = await Promise.all([
     supabase
       .from("expense_claims")
-      .select("id, title, status, approved_at, paid_at, settlement_required, submitted_at")
+      .select("id, title, status, approved_at, paid_at, settlement_required")
       .eq("company_id", companyId)
       .eq("member_id", memberId)
       .or("status.eq.approved,and(status.eq.paid,settlement_required.eq.true)")
       .order("approved_at", { ascending: false })
       .limit(50),
     supabase.from("member_bank_accounts").select("id").eq("member_id", memberId).maybeSingle(),
-    supabase.from("companies").select("payout_day").eq("id", companyId).maybeSingle(),
-    getHolidays(),
   ]);
-  const payoutDay = co?.payout_day ?? null;
   const rows = claims ?? [];
   const { data: items } = rows.length
     ? await supabase
@@ -51,10 +45,7 @@ export async function getMySettlements(companyId: string, memberId: string) {
     const its = (items ?? []).filter((i) => i.claim_id === c.id);
     const personal = its.filter((i) => i.payment_method === "personal_card");
     const dates = its.map((i) => i.expense_date).filter((d): d is string => !!d).sort();
-    // 지급 예정일(D-330): 결의서의 정산 달(늦은 청구면 상신한 달)의 다음 달 지급일
-    const settle = c.status === "approved" && payoutDay && c.submitted_at ? claimSettleMonth(dates, { holidays }, kstDate(c.submitted_at)) : null;
     return {
-      payoutDue: settle && payoutDay ? payoutDate(settle, payoutDay, holidays) : null,
       id: c.id,
       title: c.title,
       status: c.status as "approved" | "paid",
@@ -81,7 +72,6 @@ export async function getMySettlements(companyId: string, memberId: string) {
   const inMonth = (ts: string | null) => !!ts && formatDateTimeKst(ts).slice(0, 7).replace(".", "-") === thisMonth;
   return {
     cards,
-    today: todayKst(),
     hasBank: !!bank,
     waiting: cards.filter((c) => c.status === "approved").reduce((s, c) => s + c.payout, 0),
     paidThisMonth: cards.filter((c) => c.status === "paid" && inMonth(c.paid_at)).reduce((s, c) => s + c.payout, 0),

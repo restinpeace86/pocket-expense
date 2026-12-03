@@ -3,7 +3,6 @@ import Link from "next/link";
 import { formatDateTimeKst } from "@/lib/claims/format";
 import type { SettlementCard } from "@/lib/employee/settlements";
 import { formatWon } from "@/lib/format";
-import { mdDayLabel } from "@/lib/expense/deadline";
 
 // 화면 E-03 정산 내역 및 입금 타임라인 (worker-timeline.md)
 function period(c: SettlementCard) {
@@ -19,9 +18,7 @@ export function SettlementsView({
   paidThisMonth,
   payback,
   base,
-  today = "",
 }: {
-  today?: string;
   cards: SettlementCard[];
   hasBank: boolean;
   waiting: number;
@@ -76,11 +73,6 @@ export function SettlementsView({
                   </span>
                   {c.payback > 0 && <span className="text-xs text-orange-700">납부 {formatWon(c.payback)}</span>}
                   <span className="text-xs text-zinc-500">{c.status === "paid" ? `└ ${formatDateTimeKst(c.paid_at)} 지급 완료` : `└ ${formatDateTimeKst(c.approved_at)} 승인 · 회사 이체를 기다리는 중`}</span>
-                  {c.status === "approved" && c.payout > 0 && c.payoutDue && (
-                    <span className={`w-fit rounded-full px-2 py-0.5 text-xs font-medium ${c.payoutDue < today ? "bg-zinc-100 text-zinc-700" : "bg-brand-50 text-brand-800"}`} data-payout-due>
-                      {c.payoutDue < today ? `지급 예정일 ${mdDayLabel(c.payoutDue)}이 지났어요 · 회사에 확인해 보세요` : `📅 ${mdDayLabel(c.payoutDue)} 지급 예정`}
-                    </span>
-                  )}
                 </summary>
                 <ul className="flex flex-col gap-1.5 border-t border-zinc-100 px-4 py-3 text-sm">
                   {c.items.map((i) => (

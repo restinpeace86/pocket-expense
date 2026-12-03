@@ -49,12 +49,3 @@ export async function saveCompanySettingsAction(input: CompanySettingsInput): Pr
   refresh();
   return { error: null };
 }
-
-// 정산 지급일(D-330): 매월 N일(1~28) 또는 정하지 않음(null). 권한·범위 검사는 DB의 set_payout_day(179)
-export async function setPayoutDayAction(day: number | null): Promise<ActionResult> {
-  const supabase = await createClient();
-  const { error } = await supabase.rpc("set_payout_day", { p_day: (day ?? null) as unknown as number });
-  if (error) return { error: messageForDbError(error) };
-  refresh();
-  return { error: null };
-}

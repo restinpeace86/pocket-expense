@@ -93,13 +93,6 @@ export type CompanySettings = {
   claim_deadline_days: number | null;
 };
 
-// 정산 지급일(D-330): 매월 N일 또는 null(정하지 않음)
-export async function getPayoutDay(companyId: string): Promise<number | null> {
-  const supabase = await createClient();
-  const { data } = await supabase.from("companies").select("payout_day").eq("id", companyId).maybeSingle();
-  return data?.payout_day ?? null;
-}
-
 export async function getCompanySettings(companyId: string): Promise<CompanySettings | null> {
   const supabase = await createClient();
   const { data } = await supabase

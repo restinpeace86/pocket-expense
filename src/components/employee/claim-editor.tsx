@@ -28,7 +28,7 @@ import { MAX_PER_CLAIM, useReceiptUpload, type UploadRow } from "./use-receipt-u
 import { useElementHeight } from "@/lib/ui/use-element-height";
 import { CATEGORY_ICON, Chips, ItemInlineForm, PURCHASE_TYPES, type ItemFormHandle } from "./item-editor";
 import { OwnCarInline } from "./own-car-editor";
-import { claimSettleMonth, mdDayLabel, monthLabel, upcomingPayout } from "@/lib/expense/deadline";
+import { claimCutoff, claimSettleMonth, mdDayLabel, monthLabel } from "@/lib/expense/deadline";
 import { todayKst } from "@/lib/dates";
 
 // 화면 E-02 지출결의서 작성 (spec/screens/worker-tax-processing.md §1·§3-1·§3-2·§3-4·§4)
@@ -520,11 +520,11 @@ export function ClaimEditor({
 
   // 정산 미리보기 (§3-4): 서버가 저장한 항목 금액 기준
   const payout = items.filter((i) => i.payment_method === "personal_card").reduce((s, i) => s + (i.company_supported_amount ?? 0), 0);
-  // 상신 창 안내(D-330): 청구 마감이 지난 영수증 → 몇 월분 정산으로 넘어가는지, 회사가 지급일을 정했으면 지급 예정일
+  // 상신 창 안내(D-330): 청구 마감이 지난 영수증 → 몇 월분 청구와 함께, 다음 청구 마감 뒤 일괄 지급(D-161 규칙)
   const today = todayKst();
   const lateItems = items.filter((i) => i.overdueDeadline);
-  const settleMonth = claimSettleMonth(items.map((i) => i.expense_date), { holidays: data.deadline.holidays }, today);
-  const payoutDue = settleMonth && data.deadline.payoutDay && payout > 0 ? upcomingPayout(settleMonth, data.deadline.payoutDay, data.deadline.holidays, today) : null;
+  const settleMonth = lateItems.length ? claimSettleMonth(items.map((i) => i.expense_date), { holidays: data.deadline.holidays }, today) : null;
+  const nextCutoff = settleMonth ? claimCutoff(settleMonth, data.deadline.holidays) : null;
   const corporateOver = items.filter((i) => i.payment_method === "corporate_card").reduce((s, i) => s + i.personal_burden_amount, 0);
 
   const set = <K extends keyof ClaimHeaderInput>(k: K, v: ClaimHeaderInput[K]) => setForm((f) => ({ ...f, [k]: v }));
@@ -1349,8 +1349,7 @@ export function ClaimEditor({
             </h2>
             <p className="text-sm text-zinc-700">
               영수증 {items.length}건 · {formatWon(claim.total_amount)}
-              {payout > 0 && (payoutDue && lateItems.length === 0 ? ` · 사비 ${formatWon(payout)}` : ` · 사비 지급 예정 ${formatWon(payout)}`)}
-              {payoutDue && lateItems.length === 0 && <b className="text-brand-800" data-submit-payout-due>{` · ${mdDayLabel(payoutDue.date)} 지급 예정`}</b>}
+              {payout > 0 && ` · 사비 지급 예정 ${formatWon(payout)}`}
             </p>
             {lateItems.length > 0 && (
               <div className="flex flex-col gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-sm text-amber-900" data-submit-late>
@@ -1364,14 +1363,7 @@ export function ClaimEditor({
                   {lateItems.length > 3 && <li>외 {lateItems.length - 3}장</li>}
                 </ul>
                 <p className="break-keep">
-                  상신은 돼요. 이 결의서는 <b>{monthLabel((payoutDue?.settleMonth ?? settleMonth ?? today).slice(0, 7))}분 정산</b>으로 넘어가요
-                  {payoutDue ? (
-                    <>
-                      {" "}· <b>{mdDayLabel(payoutDue.date)} 지급 예정</b>이에요.
-                    </>
-                  ) : (
-                    "(다음 세무 마감에 들어가요)."
-                  )}
+                  상신은 돼요. <b>{monthLabel(settleMonth ?? today.slice(0, 7))}분 청구와 함께</b> 다음 청구 마감{nextCutoff ? `인 ${mdDayLabel(nextCutoff)}` : ""} 뒤 <b>일괄 지급</b>돼요.
                 </p>
               </div>
             )}
