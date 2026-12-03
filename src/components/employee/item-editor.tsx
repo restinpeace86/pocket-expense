@@ -95,7 +95,7 @@ export function Chips<T extends string>({ label, options, value, onChange }: { l
   );
 }
 
-// 중복 영수증 경고 (D-079): 막지 않고 알려만 준다. 다른 직원 것은 건수만
+// 중복 영수증 경고 (D-079): 알려 준다. 다른 직원 것은 건수만. 승인번호·날짜·금액이 모두 같고 이미 상신된 결제면 상신 검사에서 막힌다(D-328)
 function DuplicateWarning({ dup, base }: { dup: NonNullable<EditorItem["duplicate"]>; base: string }) {
   return (
     <div className="flex flex-col gap-1.5 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900" role="status">
@@ -104,6 +104,7 @@ function DuplicateWarning({ dup, base }: { dup: NonNullable<EditorItem["duplicat
         이미 올린 영수증 같아요
       </p>
       <p>승인번호(또는 가맹점·날짜·시각)와 금액이 같은 영수증이 있어요. 같은 영수증이면 이 항목을 지워 주세요. 다른 결제라면 그대로 두셔도 돼요.</p>
+      <p className="text-xs">승인번호·날짜·금액이 모두 같고 이미 상신된 결제는 두 번 지급되지 않게 상신할 수 없어요.</p>
       {dup.mine.map((c) => (
         <Link key={c.claim_id} href={`${base}/claims/${c.claim_id}/edit`} className="underline underline-offset-2">
           내 결의서: {c.title || "제목 없는 결의서"}

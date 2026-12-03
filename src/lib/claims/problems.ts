@@ -29,6 +29,7 @@ export const ITEM_PROBLEM_LABEL: Record<string, string> = {
   evidence_type: "증빙 구분",
   expense_date: "사용일자",
   amount: "합계 금액",
+  duplicate_payment: "이미 청구한 결제(승인번호·날짜·금액이 같아요) — 이 영수증은 지워 주세요",
   receipt: "증빙 자료(영수증 또는 대신할 자료)",
   no_evidence_reason: "증빙 없는 사유(5자 이상)",
   headcount: "인원수",
