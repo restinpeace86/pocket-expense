@@ -40,7 +40,33 @@ export function settlementMonth(expenseDate: string, p: DeadlinePolicy, refDate:
   return isOverdue(expenseDate, p, refDate) && refDate.slice(0, 7) > used ? refDate.slice(0, 7) : used;
 }
 
+// 정산 지급일(D-330): 회사가 정한 매월 N일. 정산 달의 다음 달 N일(쉬는 날이면 앞 영업일)에 지급
+export const payoutDate = (settleMonth: string, payoutDay: number, holidays: string[]) => nextMonthDay(settleMonth, payoutDay, holidays);
+
+// 결의서의 정산 달 = 영수증들의 정산 달 중 가장 늦은 달(결의서 단위로 지급하므로). 날짜가 없으면 null
+export function claimSettleMonth(expenseDates: (string | null)[], p: DeadlinePolicy, refDate: string): string | null {
+  const months = expenseDates.filter((d): d is string => !!d && /^\d{4}-\d{2}-\d{2}$/.test(d)).map((d) => settlementMonth(d, p, refDate));
+  return months.length ? months.sort()[months.length - 1] : null;
+}
+
+// 지금 상신하면 받을 날: 정산 달의 지급일이 이미 지났으면 다음 지급일
+export function upcomingPayout(settleMonth: string, payoutDay: number, holidays: string[], today: string): { settleMonth: string; date: string } {
+  let m = settleMonth;
+  let d = payoutDate(m, payoutDay, holidays);
+  for (let i = 0; i < 24 && d < today; i++) {
+    m = nextMonth(m);
+    d = payoutDate(m, payoutDay, holidays);
+  }
+  return { settleMonth: m, date: d };
+}
+const nextMonth = (month: string) => {
+  const [y, mo] = month.split("-").map(Number);
+  return mo === 12 ? `${y + 1}-01` : `${y}-${String(mo + 1).padStart(2, "0")}`;
+};
+
 export const monthLabel = (month: string) => `${Number(month.slice(5, 7))}월`;
+const WEEK = ["일", "월", "화", "수", "목", "금", "토"];
+export const mdDayLabel = (d: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}(${WEEK[new Date(`${d}T00:00:00Z`).getUTCDay()]})`;
 export const mdLabel = (d: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
 
 // 상신 시각(UTC ISO) → 한국 날짜

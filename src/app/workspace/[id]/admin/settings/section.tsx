@@ -2,7 +2,8 @@ import { notFound } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 import { CompanySettingsForm, type SettingsSection } from "@/components/admin/company-settings-form";
 import { FixedClosingSection } from "@/components/admin/fixed-closing-section";
-import { getCompanySettings } from "@/lib/admin/queries";
+import { PayoutDaySection } from "@/components/admin/payout-day-section";
+import { getCompanySettings, getPayoutDay } from "@/lib/admin/queries";
 import { requireWorkspace } from "@/lib/auth/guards";
 import { currentMonthKst } from "@/lib/dates";
 import { claimCutoff, taxCloseDue } from "@/lib/expense/deadline";
@@ -29,7 +30,14 @@ async function Content({ params, show }: { params: Params; show: SettingsSection
   if (show === "closing") {
     const holidays = await getHolidays();
     const month = currentMonthKst();
-    return <FixedClosingSection dates={{ month, claimCutoff: claimCutoff(month, holidays), taxDue: taxCloseDue(month, holidays) }} />;
+    const payoutDay = await getPayoutDay(membership.company_id);
+    return (
+      <div className="flex flex-col gap-4">
+        <FixedClosingSection dates={{ month, claimCutoff: claimCutoff(month, holidays), taxDue: taxCloseDue(month, holidays) }} />
+        {/* 정산 지급일(D-330): 회사가 정하는 값 — 고정 마감 일정 아래 */}
+        <PayoutDaySection initial={payoutDay} month={month} holidays={holidays} />
+      </div>
+    );
   }
   const settings = await getCompanySettings(membership.company_id);
   if (!settings) notFound();

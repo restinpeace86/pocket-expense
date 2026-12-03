@@ -2601,6 +2601,7 @@ export type Database = {
           meal_limit_per_person: number
           name: string
           odometer_photo_required: boolean
+          payout_day: number | null
           per_diem_amount: number
           per_diem_enabled: boolean
           policy_confirmed_at: string | null
@@ -2634,6 +2635,7 @@ export type Database = {
           meal_limit_per_person?: number
           name: string
           odometer_photo_required?: boolean
+          payout_day?: number | null
           per_diem_amount?: number
           per_diem_enabled?: boolean
           policy_confirmed_at?: string | null
@@ -2667,6 +2669,7 @@ export type Database = {
           meal_limit_per_person?: number
           name?: string
           odometer_photo_required?: boolean
+          payout_day?: number | null
           per_diem_amount?: number
           per_diem_enabled?: boolean
           policy_confirmed_at?: string | null
@@ -6807,6 +6810,7 @@ export type Database = {
         Returns: undefined
       }
       storage_addon_grant: { Args: { p_request: string }; Returns: Json }
+      set_payout_day: { Args: { p_day: number }; Returns: undefined }
       skip_card_reconcile: {
         Args: { p_days?: number; p_month: string }
         Returns: undefined

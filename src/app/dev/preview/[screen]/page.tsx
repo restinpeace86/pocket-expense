@@ -722,8 +722,8 @@ async function Preview({
             paidThisMonth={28000}
             payback={6000}
             cards={[
-              { id: "s1", title: "10/15 부산 출장 경비", status: "approved", approved_at: "2026-10-16T05:00:00Z", paid_at: null, dateFrom: "2026-10-14", dateTo: "2026-10-15", personalCount: 1, corporateCount: 2, payout: 10000, payback: 0, items: [{ id: "x1", expense_date: "2026-10-15", merchant_name: "부산국밥", amount: 17000, supported: 10000, over: 7000 }] },
-              { id: "s2", title: "고객사 방문 택시비 (아주 긴 제목이 들어가도 줄바꿈되는지 확인)", status: "paid", approved_at: "2026-10-15T05:00:00Z", paid_at: "2026-10-16T05:30:00Z", dateFrom: "2026-10-15", dateTo: "2026-10-15", personalCount: 1, corporateCount: 0, payout: 28000, payback: 0, items: [{ id: "x2", expense_date: "2026-10-15", merchant_name: "카카오T", amount: 28000, supported: 28000, over: 0 }] },
+              { id: "s1", payoutDue: "2026-11-10", title: "10/15 부산 출장 경비", status: "approved", approved_at: "2026-10-16T05:00:00Z", paid_at: null, dateFrom: "2026-10-14", dateTo: "2026-10-15", personalCount: 1, corporateCount: 2, payout: 10000, payback: 0, items: [{ id: "x1", expense_date: "2026-10-15", merchant_name: "부산국밥", amount: 17000, supported: 10000, over: 7000 }] },
+              { id: "s2", payoutDue: null, title: "고객사 방문 택시비 (아주 긴 제목이 들어가도 줄바꿈되는지 확인)", status: "paid", approved_at: "2026-10-15T05:00:00Z", paid_at: "2026-10-16T05:30:00Z", dateFrom: "2026-10-15", dateTo: "2026-10-15", personalCount: 1, corporateCount: 0, payout: 28000, payback: 0, items: [{ id: "x2", expense_date: "2026-10-15", merchant_name: "카카오T", amount: 28000, supported: 28000, over: 0 }] },
             ]}
           />
         </EmployeeShell>

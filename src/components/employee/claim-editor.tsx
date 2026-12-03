@@ -28,6 +28,8 @@ import { MAX_PER_CLAIM, useReceiptUpload, type UploadRow } from "./use-receipt-u
 import { useElementHeight } from "@/lib/ui/use-element-height";
 import { CATEGORY_ICON, Chips, ItemInlineForm, PURCHASE_TYPES, type ItemFormHandle } from "./item-editor";
 import { OwnCarInline } from "./own-car-editor";
+import { claimSettleMonth, mdDayLabel, monthLabel, upcomingPayout } from "@/lib/expense/deadline";
+import { todayKst } from "@/lib/dates";
 
 // 화면 E-02 지출결의서 작성 (spec/screens/worker-tax-processing.md §1·§3-1·§3-2·§3-4·§4)
 
@@ -518,6 +520,11 @@ export function ClaimEditor({
 
   // 정산 미리보기 (§3-4): 서버가 저장한 항목 금액 기준
   const payout = items.filter((i) => i.payment_method === "personal_card").reduce((s, i) => s + (i.company_supported_amount ?? 0), 0);
+  // 상신 창 안내(D-330): 청구 마감이 지난 영수증 → 몇 월분 정산으로 넘어가는지, 회사가 지급일을 정했으면 지급 예정일
+  const today = todayKst();
+  const lateItems = items.filter((i) => i.overdueDeadline);
+  const settleMonth = claimSettleMonth(items.map((i) => i.expense_date), { holidays: data.deadline.holidays }, today);
+  const payoutDue = settleMonth && data.deadline.payoutDay && payout > 0 ? upcomingPayout(settleMonth, data.deadline.payoutDay, data.deadline.holidays, today) : null;
   const corporateOver = items.filter((i) => i.payment_method === "corporate_card").reduce((s, i) => s + i.personal_burden_amount, 0);
 
   const set = <K extends keyof ClaimHeaderInput>(k: K, v: ClaimHeaderInput[K]) => setForm((f) => ({ ...f, [k]: v }));
@@ -1342,8 +1349,32 @@ export function ClaimEditor({
             </h2>
             <p className="text-sm text-zinc-700">
               영수증 {items.length}건 · {formatWon(claim.total_amount)}
-              {payout > 0 && ` · 사비 지급 예정 ${formatWon(payout)}`}
+              {payout > 0 && (payoutDue && lateItems.length === 0 ? ` · 사비 ${formatWon(payout)}` : ` · 사비 지급 예정 ${formatWon(payout)}`)}
+              {payoutDue && lateItems.length === 0 && <b className="text-brand-800" data-submit-payout-due>{` · ${mdDayLabel(payoutDue.date)} 지급 예정`}</b>}
             </p>
+            {lateItems.length > 0 && (
+              <div className="flex flex-col gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-sm text-amber-900" data-submit-late>
+                <p className="font-semibold">⏰ 청구 마감이 지난 영수증 {lateItems.length}장이 있어요</p>
+                <ul className="flex flex-col gap-0.5">
+                  {lateItems.slice(0, 3).map((i) => (
+                    <li key={i.id} className="break-keep">
+                      사용일 {mdDayLabel(i.expense_date!)} {i.merchant_name || "가맹점 미입력"} — {monthLabel(i.expense_date!.slice(0, 7))}분 청구는 {mdDayLabel(i.overdueDeadline!)}에 마감됐어요
+                    </li>
+                  ))}
+                  {lateItems.length > 3 && <li>외 {lateItems.length - 3}장</li>}
+                </ul>
+                <p className="break-keep">
+                  상신은 돼요. 이 결의서는 <b>{monthLabel((payoutDue?.settleMonth ?? settleMonth ?? today).slice(0, 7))}분 정산</b>으로 넘어가요
+                  {payoutDue ? (
+                    <>
+                      {" "}· <b>{mdDayLabel(payoutDue.date)} 지급 예정</b>이에요.
+                    </>
+                  ) : (
+                    "(다음 세무 마감에 들어가요)."
+                  )}
+                </p>
+              </div>
+            )}
             <p className="rounded-xl bg-zinc-50 px-3 py-2 text-sm text-zinc-600">{selfApprove ? "최고 관리자 본인 결의서라 결재 없이 바로 승인됩니다." : `결재선: ${approvalPreview}. 상신하면 승인·반려 전까지 고칠 수 없어요.`}</p>
             <div className="grid grid-cols-2 gap-2">
               <button type="button" onClick={() => setConfirmSubmit(false)} className="min-h-12 rounded-xl border border-zinc-300 font-medium">
