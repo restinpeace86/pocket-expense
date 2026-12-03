@@ -47,14 +47,14 @@ export function CreateCompanyForm({ referral = null }: { referral?: { code: stri
           <p className="flex items-start gap-2 break-keep">
             <Gift className="mt-0.5 size-4 shrink-0" aria-hidden />
             <span>
-              <b>{referral.officeName}</b> 소개로 시작해요. <b>월말 마감 3번까지 무료</b>예요.
+              <b>{referral.officeName}</b> 고객사로 시작해요. 이 사무소와 연결하면 <b>가입일부터 3달 무료</b>예요.
             </span>
           </p>
           <label className="flex items-start gap-2 break-keep">
             <input type="checkbox" name="connectOffice" defaultChecked className="mt-0.5 size-5 shrink-0" />
             <span>
               {referral.officeName}와(과) 연결해요
-              <span className="block text-xs text-brand-800/80">연결하면 매달 마감 자료(승인된 장부·영수증)를 이 세무사무소가 볼 수 있어요. 나중에 [설정 › 회사 기본정보 › 세무사무소]에서 바꾸거나 끊을 수 있어요.</span>
+              <span className="block text-xs text-brand-800/80">연결하면 매달 마감 자료(승인된 장부·영수증)를 이 세무사무소가 볼 수 있어요. 나중에 [설정 › 회사 기본정보 › 세무사무소]에서 바꾸거나 끊을 수 있어요. 연결하지 않으면 첫 월말 마감까지 무료예요.</span>
             </span>
           </label>
         </div>

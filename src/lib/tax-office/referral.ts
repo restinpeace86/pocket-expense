@@ -10,12 +10,11 @@ export function cleanReferralCode(raw: string | null | undefined): string | null
 
 export const referralLink = (origin: string, code: string) => `${origin.replace(/\/$/, "")}/with/${code}`;
 
-// 고객사에 보낼 안내 문구(사무소 화면 [안내 문구 복사])
-export function referralMessage(officeName: string, link: string, brandEul: string): string {
+// 고객사에 보낼 안내 문구(사무소 화면 [안내 문구 복사], D-333): 세무사가 하는 말 = 자료 주는 방법 안내. 가입 권유·무료 홍보는 넣지 않는다
+export function referralMessage(link: string, brandName: string): string {
   return [
-    `${officeName}에서 ${brandEul} 소개해 드려요.`,
-    "직원 경비 영수증을 휴대폰으로 찍어 올리면 결재·정산부터 세무사무소 전달까지 한 번에 끝나요.",
-    `아래 링크로 가입하면 월말 마감 3번까지 무료이고, 저희 사무소와 바로 연결돼 자료를 따로 보내지 않아도 돼요.`,
+    `영수증을 따로 모아 보내시기 번거로우면, 아래 링크에서 ${brandName}에 회사를 등록해 쓰셔도 돼요.`,
+    "직원분들이 휴대폰으로 찍어 올린 영수증과 마감한 장부가 매달 저희 사무소로 바로 들어와요.",
     link,
   ].join("\n");
 }

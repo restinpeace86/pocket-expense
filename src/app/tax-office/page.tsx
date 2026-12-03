@@ -8,7 +8,7 @@ import { prevMonth, type ClientRow, type ClientStatus } from "@/lib/tax-office/d
 import { ReferralLinkCard } from "@/components/tax-office/referral-link-card";
 import { siteUrl } from "@/lib/notify/sender";
 import { referralLink, referralMessage } from "@/lib/tax-office/referral";
-import { BRAND_JOSA } from "@/lib/brand";
+import { BRAND } from "@/lib/brand";
 
 // 세무사무소 첫 화면: 고객사 현황판 (D-149 → D-193 → D-268). 관리자는 모든 고객사·담당 배정, 세무사는 맡은 고객사만.
 // 고른 달(기본 = 지난달, 지금 마감하는 달)의 마감 상태·확인할 것·마지막 올림·사무소 확인을 표로. 여러 곳 골라 ZIP·자료 요청·공지
@@ -64,8 +64,8 @@ async function Clients({ searchParams }: Pick<PageProps<"/tax-office">, "searchP
             : "사무소 관리자가 배정한 고객사예요. 이 달 마감 상태와 확인할 것을 보고, 여러 곳을 골라 한 번에 처리할 수 있어요."}
         </p>
       </div>
-      {/* 고객사 초대 링크(D-332): 이 링크로 가입한 회사 = 월말 마감 3번까지 무료 + 동의하면 바로 연결 */}
-      {refCode && <ReferralLinkCard link={referralLink(siteUrl(), refCode)} message={referralMessage(state.office_name, referralLink(siteUrl(), refCode), BRAND_JOSA.eul)} />}
+      {/* 고객사 자료 제출 링크(D-332·D-333): 이 링크로 가입하며 동의하면 우리 사무소와 바로 연결 */}
+      {refCode && <ReferralLinkCard link={referralLink(siteUrl(), refCode)} message={referralMessage(referralLink(siteUrl(), refCode), BRAND.name)} />}
       {isAdmin && unassigned > 0 && <p className="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">담당 세무사가 없는 고객사가 {unassigned}곳 있어요.</p>}
       {clients.length > 0 && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-zinc-200 bg-white px-4 py-3 text-sm">
@@ -80,7 +80,7 @@ async function Clients({ searchParams }: Pick<PageProps<"/tax-office">, "searchP
       {clients.length === 0 ? (
         <p className="break-keep rounded-xl border border-zinc-200 bg-white px-4 py-10 text-center text-sm text-zinc-500">
           {isAdmin
-            ? "아직 연결된 고객사가 없어요. 위 [고객사 초대 링크]를 고객사에 보내면 가입하면서 바로 연결돼요. 이미 쓰는 고객사는 [설정 › 회사 기본정보 › 세무사무소]에 우리 사무소 이메일을 넣으면 연결돼요."
+            ? "아직 연결된 고객사가 없어요. 위 [고객사 자료 제출 링크]를 고객사에 보내면 가입하면서 바로 연결돼요. 이미 쓰는 고객사는 [설정 › 회사 기본정보 › 세무사무소]에 우리 사무소 이메일을 넣으면 연결돼요."
             : "아직 맡은 고객사가 없어요. 사무소 관리자에게 배정을 요청해 주세요."}
         </p>
       ) : (

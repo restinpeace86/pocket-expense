@@ -6,7 +6,7 @@ import { clearCompanyTaxOfficeAction, saveCompanyTaxOfficeAction } from "@/app/w
 import { Field, FormError } from "@/components/onboarding/field";
 import { inputClass } from "@/components/ui/page-shell";
 import { guardAction } from "@/lib/action-guard";
-import { BRAND, BRAND_JOSA } from "@/lib/brand";
+import { BRAND } from "@/lib/brand";
 
 export type CompanyTaxOffice = {
   office_name: string;
@@ -82,8 +82,8 @@ export function CompanyTaxOfficeForm({ current, companyName, connectCode = null 
     // 연결 코드 링크(D-173): 어떤 계정으로 로그인해도 이 고객사와 연결된다
     const link = connectCode && !current.registered ? `${window.location.origin}/for-tax-office/${connectCode}` : `${window.location.origin}/login?next=/tax-office`;
     const text = current.registered
-      ? `[${BRAND.name}] ${companyName}의 세무 자료가 ${current.registered_name ?? current.office_name} 고객사 목록에 연결됐어요. 로그인하면 승인된 지출 장부·영수증·지출결의서·홈택스 자료를 받을 수 있어요.\n${link}`
-      : `[${BRAND.name}] 고객사 ${companyName}이(가) 지출·증빙 관리에 ${BRAND_JOSA.eul} 쓰고 있고, ${current.office_name}을(를) 세무대행 사무소로 지정했어요. 무료 세무사무소 워크스페이스에서 승인된 지출 장부·영수증·지출결의서·홈택스 자료를 한 번에 받을 수 있어요. 아래 링크로 시작하세요.\n${link}`;
+      ? `안녕하세요, ${companyName}입니다. 저희 회사 경비 자료가 ${BRAND.name}에서 사무소 고객사 목록에 연결됐어요. 아래 링크로 로그인하시면 매달 마감한 장부·영수증 원본·지출결의서를 바로 받아 보실 수 있어요.\n${link}`
+      : `안녕하세요, ${companyName}입니다. 저희 회사는 앞으로 경비 증빙을 ${BRAND.name}에서 정리해 전달드리려고 해요. 아래 링크로 로그인하시면 매달 마감한 장부·영수증 원본·지출결의서를 바로 받아 보실 수 있어요(세무사무소는 무료예요).\n${link}`;
     try {
       await navigator.clipboard.writeText(text);
       setCopied(true);

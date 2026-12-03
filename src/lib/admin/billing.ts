@@ -1,5 +1,6 @@
 import "server-only";
 import { creditEventAmount, creditEventEnabled } from "@/lib/credits";
+import { todayKst } from "@/lib/dates";
 import { createClient } from "@/lib/supabase/server";
 
 // 요금제 화면 A-05 데이터 (spec/screens/admin-billing.md, pricing-policy.md §2·§4·§5). 자기 회사만(RLS).
@@ -40,13 +41,14 @@ export type CreditStatus = {
   exempt: boolean; // 운영사 결제 면제(D-294): 결제·플랜 고르기 없음, 비즈니스 플랜 기준
   trialStarter: boolean; // 무료 기간 = 스타터 양(영수증 월 N장, 매월 1일 새로 — D-332). false = 예전 회사(가입 때 한 번 지급)
   starterReceipts: number; // 스타터 월 장수
-  referred: boolean; // 세무사무소 소개로 가입(월말 마감 3번까지 무료, D-332)
+  referred: boolean; // 세무사무소가 연결돼 3달 무료가 됨(D-333)
+  officeTrialOpen: boolean; // 아직 연결 전 · 무료 기간 중 — 세무사무소가 연결되면 3달 무료(D-333)
 };
 
 export async function getCreditStatus(companyId: string): Promise<CreditStatus | null> {
   const supabase = await createClient();
   const [{ data: company }, { data: ledger }, { data: survey }, { data: starter }] = await Promise.all([
-    supabase.from("companies").select("receipt_credits_granted, receipt_credits_used, last_event_bonus_at, event_bonus_acknowledged_at, first_purchase_at, review_coupon_at, trial_ends_on, billing_exempt, trial_starter_usage, referred_office_id").eq("id", companyId).maybeSingle(),
+    supabase.from("companies").select("receipt_credits_granted, receipt_credits_used, last_event_bonus_at, event_bonus_acknowledged_at, first_purchase_at, review_coupon_at, trial_ends_on, billing_exempt, trial_starter_usage, referred_at").eq("id", companyId).maybeSingle(),
     supabase.from("credit_ledger").select("reason, delta").eq("company_id", companyId).in("reason", ["free_trial_grant", "event_bonus", "survey_bonus"]),
     supabase.from("feedback_surveys").select("id").eq("company_id", companyId).maybeSingle(),
     supabase.from("billing_plans").select("monthly_receipts").eq("code", "starter").maybeSingle(),
@@ -72,7 +74,8 @@ export async function getCreditStatus(companyId: string): Promise<CreditStatus |
     exempt: company.billing_exempt,
     trialStarter: company.trial_starter_usage && !company.billing_exempt,
     starterReceipts: starter?.monthly_receipts ?? 150,
-    referred: !!company.referred_office_id,
+    referred: !!company.referred_at,
+    officeTrialOpen: company.trial_starter_usage && !company.billing_exempt && !company.referred_at && !company.first_purchase_at && !!company.trial_ends_on && company.trial_ends_on >= todayKst(),
   };
 }
 

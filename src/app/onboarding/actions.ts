@@ -41,7 +41,7 @@ export async function createCompanyAction(_prev: FormState, formData: FormData):
   }
   // 운영자 디스코드(D-293): 회사 이름 + 링크만
   notifyOps({ kind: "signup", company: text(formData, "companyName"), companyId: String(companyId) });
-  // 세무사무소 소개(D-332): 월말 마감 3번까지 무료 + 동의하면 사무소 연결. 실패해도 회사 등록은 그대로(일반 무료)
+  // 세무사무소 자료 제출 링크(D-332·D-333): 동의하면 사무소 연결(연결되면 DB가 3달 무료로). 실패해도 회사 등록은 그대로(일반 무료)
   const ref = cleanReferralCode(text(formData, "officeRef"));
   if (ref) {
     const { data: applied } = await supabase.rpc("apply_office_referral", { p_code: ref, p_connect: formData.get("connectOffice") === "on" });

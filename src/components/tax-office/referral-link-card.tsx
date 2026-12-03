@@ -1,9 +1,9 @@
 "use client";
 
-import { Check, Copy, Gift } from "lucide-react";
+import { Check, Copy, Send } from "lucide-react";
 import { useState } from "react";
 
-// 사무소 화면 [고객사 초대 링크](D-332): 이 링크로 가입한 회사 = 월말 마감 3번까지 무료 + (동의하면) 우리 사무소와 바로 연결
+// 사무소 화면 [고객사 자료 제출 링크](D-332·D-333): 고객사가 이 링크로 가입하며 동의하면 우리 사무소와 바로 연결
 export function ReferralLinkCard({ link, message }: { link: string; message: string }) {
   const [copied, setCopied] = useState<"link" | "message" | null>(null);
   const copy = async (kind: "link" | "message") => {
@@ -16,14 +16,15 @@ export function ReferralLinkCard({ link, message }: { link: string; message: str
     }
   };
   return (
-    <section className="flex flex-col gap-3 rounded-xl border border-brand-200 bg-brand-50 p-4" aria-label="고객사 초대 링크" data-referral-card>
+    <section className="flex flex-col gap-3 rounded-xl border border-brand-200 bg-brand-50 p-4" aria-label="고객사 자료 제출 링크" data-referral-card>
       <div className="flex items-start gap-2">
-        <Gift className="mt-0.5 size-5 shrink-0 text-brand-700" aria-hidden />
+        <Send className="mt-0.5 size-5 shrink-0 text-brand-700" aria-hidden />
         <div className="min-w-0">
-          <h2 className="font-semibold text-zinc-900">고객사 초대 링크</h2>
+          <h2 className="font-semibold text-zinc-900">고객사 자료 제출 링크</h2>
           <p className="break-keep text-sm text-zinc-700">
-            이 링크로 가입한 회사는 <b>월말 마감 3번까지 무료</b>예요(일반 가입은 첫 마감까지). 가입할 때 동의하면 우리 사무소와 바로 연결돼 마감 자료가 자동으로 들어와요.
+            고객사가 이 링크로 회사를 등록하면 우리 사무소와 바로 연결돼, 직원이 올린 영수증과 마감한 장부가 자동으로 들어와요. [안내 문구 복사]로 카톡·메일에 붙여 보내세요.
           </p>
+          <p className="mt-1 break-keep text-xs text-zinc-500">참고: 세무사무소와 연결된 회사는 가입일부터 3달 무료예요.</p>
         </div>
       </div>
       <p className="break-all rounded-lg bg-white px-3 py-2 font-mono text-sm text-zinc-800" data-referral-link>

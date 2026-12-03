@@ -4,6 +4,8 @@ import { SectionHeading } from "@/components/ui/help";
 import { requireWorkspace } from "@/lib/auth/guards";
 import { createClient } from "@/lib/supabase/server";
 import { BRAND } from "@/lib/brand";
+import { Gift } from "lucide-react";
+import { getCreditStatus } from "@/lib/admin/billing";
 
 export const metadata = { title: `세무사무소 · ${BRAND.name}` };
 
@@ -51,6 +53,26 @@ async function Content({ params }: { params: PageProps<"/workspace/[id]/admin/ta
   const { id } = await params;
   const membership = await requireWorkspace(id, { admin: true });
   const supabase = await createClient();
-  const [{ data }, { data: code }] = await Promise.all([supabase.rpc("my_company_tax_office"), supabase.rpc("my_company_tax_office_code")]);
-  return <CompanyTaxOfficeForm current={(data ?? null) as CompanyTaxOffice | null} companyName={membership.company_name} connectCode={(code as string | null) ?? null} />;
+  const [{ data }, { data: code }, credit] = await Promise.all([supabase.rpc("my_company_tax_office"), supabase.rpc("my_company_tax_office_code"), getCreditStatus(membership.company_id)]);
+  const current = (data ?? null) as CompanyTaxOffice | null;
+  // 3달 무료(D-333): 무료 기간 중 세무사무소가 실제로 연결되면(사무소 등록 = 연결됨) 가입일부터 3달. 한 번만
+  const end = credit?.trialEndsOn;
+  const trialNote = credit?.referred && end
+    ? `세무사무소가 연결돼 무료 기간이 ${Number(end.slice(5, 7))}월 ${Number(end.slice(8, 10))}일까지 늘었어요(가입일부터 3달).`
+    : credit?.officeTrialOpen
+      ? current && !current.registered && !current.released_at
+        ? "세무사무소가 등록해 연결되는 순간 무료 기간이 가입일부터 3달로 늘어나요. [세무사무소 안내 복사]로 사무소에 알려 주세요."
+        : "무료 기간 중에 세무사무소가 연결되면 가입일부터 3달 무료예요. 사무소 이메일을 넣고 [세무사무소 안내 복사]로 알려 주세요."
+      : null;
+  return (
+    <>
+      {trialNote && (
+        <p className="flex items-start gap-2 break-keep rounded-xl border border-brand-200 bg-brand-50 px-4 py-3 text-sm text-brand-900" data-office-trial-note>
+          <Gift className="mt-0.5 size-4 shrink-0" aria-hidden />
+          <span>{trialNote}</span>
+        </p>
+      )}
+      <CompanyTaxOfficeForm current={current} companyName={membership.company_name} connectCode={(code as string | null) ?? null} />
+    </>
+  );
 }

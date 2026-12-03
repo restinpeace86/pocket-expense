@@ -140,6 +140,7 @@ async function AdminHome({ params }: { params: PageProps<"/workspace/[id]/admin"
       trialEndsOn={credit?.trialEndsOn ?? null}
       trialStarter={credit?.trialStarter ?? false}
       trialReferred={credit?.referred ?? false}
+      trialOfficeOpen={credit?.officeTrialOpen ?? false}
       billingExempt={credit?.exempt ?? false}
       policyToConfirm={company.policy_confirmed_at ? null : describePolicy(company)}
       basePath={`/workspace/${membership.company_id}/admin`}

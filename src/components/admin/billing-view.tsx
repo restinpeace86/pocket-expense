@@ -21,7 +21,7 @@ const DISABLED_TIP = "무료 제공 기간에는 결제할 수 없습니다";
 
 // 무료 이용(D-201): 장수가 아니라 기간 — 가입한 달 + 다음 달 세무 마감일까지(첫 월말 마감을 해 보게). 장수는 안전 상한
 const md = (d: string) => `${Number(d.slice(5, 7))}월 ${Number(d.slice(8, 10))}일`;
-function UsageCard({ s, preview, today }: { s: CreditStatus; preview: boolean; today: string }) {
+function UsageCard({ s, preview, today, taxOfficeHref }: { s: CreditStatus; preview: boolean; today: string; taxOfficeHref?: string }) {
   const left = Math.max(s.granted - s.used, 0);
   const empty = left === 0 && !s.eventEnabled;
   const low = !empty && left <= 20;
@@ -35,8 +35,18 @@ function UsageCard({ s, preview, today }: { s: CreditStatus; preview: boolean; t
       <p className="mt-1 break-keep text-sm text-zinc-600">
         {ended
           ? "지금은 결제 준비 중이라 그대로 계속 무료로 쓸 수 있어요. 결제가 열리면 미리 알려 드릴게요."
-          : `${s.referred ? "세무사무소 소개로 월말 마감 3번까지" : "첫 월말 마감(세무사무소 전달)까지"} 모든 기능을 써 보세요. 결제 정보는 필요 없어요.`}
+          : `${s.referred ? "세무사무소가 연결돼 가입일부터 3달 무료예요." : "첫 월말 마감(세무사무소 전달)까지 무료예요."} 모든 기능을 써 보세요. 결제 정보는 필요 없어요.`}
       </p>
+      {!ended && s.officeTrialOpen && (
+        <p className="mt-2 break-keep rounded-lg bg-brand-50 px-3 py-2 text-sm text-brand-900" data-office-trial-hint>
+          무료 기간 중에 <b>세무사무소를 연결하면 가입일부터 3달 무료</b>예요.
+          {taxOfficeHref && !preview && (
+            <a href={taxOfficeHref} className="ml-1 font-semibold underline underline-offset-2">
+              세무사무소 연결 →
+            </a>
+          )}
+        </p>
+      )}
       <p className="mt-3 text-sm text-zinc-700">
         쓴 크레딧(영수증·서류 변환) <b className="tabular-nums">{s.used.toLocaleString("ko-KR")}</b>
         <span className="text-zinc-500">{s.trialStarter ? ` · 이번 달 ${left.toLocaleString("ko-KR")}장 남음(무료 기간 매월 ${s.starterReceipts}장, 1일에 새로)` : ` · 무료 기간 안전 상한 ${s.granted.toLocaleString("ko-KR")}장`}</span>
@@ -231,7 +241,9 @@ export function BillingView({
   today = todayKst(),
   billing = null,
   result,
+  taxOfficeHref,
 }: {
+  taxOfficeHref?: string; // 세무사무소 연결 화면(3달 무료 안내, D-333)
   status: CreditStatus;
   plans: BillingPlan[];
   addons?: BillingAddon[];
@@ -278,7 +290,7 @@ export function BillingView({
       />
       {open && <BillingResult kind={result?.kind} msg={result?.msg} />}
       {open && billing && <SubscriptionCard billing={billing} plans={plans} storageAddons={storageAddons} creditsLeft={Math.max(status.granted - status.used, 0)} />}
-      {!(sub && (sub.status === "active" || sub.status === "past_due")) && <UsageCard s={status} preview={preview} today={today} />}
+      {!(sub && (sub.status === "active" || sub.status === "past_due")) && <UsageCard s={status} preview={preview} today={today} taxOfficeHref={taxOfficeHref} />}
       {docQuota && <DocConvertQuotaCard q={docQuota} today={today} />}
       {storage && <StorageStatusCard status={storage} />}
       {exhausted && <AddonCard addons={addons} />}

@@ -53,7 +53,7 @@ async function Billing({ params, searchParams }: Pick<PageProps<"/workspace/[id]
         <p className="mt-2 break-keep text-sm text-zinc-600">앱에서는 요금제·결제를 다루지 않아요. 아래에서 영수증 사용 내역은 볼 수 있어요.</p>
       </section>
       <div data-store-hide className="flex flex-col gap-6">
-      <BillingView status={status} plans={plans} addons={addons} storage={(storage.data as unknown as StorageStatus) ?? null} storageAddons={storageAddons.data ?? []} docQuota={(docQuota.data as unknown as DocConvertQuota) ?? null} billing={billing} result={{ kind: str(sp.billing), msg: str(sp.msg) ?? str(sp.message) }} />
+      <BillingView status={status} plans={plans} addons={addons} storage={(storage.data as unknown as StorageStatus) ?? null} storageAddons={storageAddons.data ?? []} docQuota={(docQuota.data as unknown as DocConvertQuota) ?? null} billing={billing} taxOfficeHref={`/workspace/${membership.company_id}/admin/tax-office`} result={{ kind: str(sp.billing), msg: str(sp.msg) ?? str(sp.message) }} />
       </div>
       <CreditUsageSection base={`/workspace/${id}/admin/billing`} month={q} thisMonth={thisMonth} data={(usage.data as unknown as CreditUsage) ?? null} unlimited={status.exempt} />
     </div>

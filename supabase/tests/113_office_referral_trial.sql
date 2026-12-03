@@ -93,12 +93,10 @@ begin
   if not (r->>'connected')::boolean then raise exception 'FAIL ④ connected flag'; end if;
   if (select trial_ends_on from public.companies where id = 'c1130000-0000-0000-0000-00000000000a') <> current_setting('t.end')::date then raise exception 'FAIL ④ trial end'; end if;
   if (select office_id from public.company_tax_offices where company_id = 'c1130000-0000-0000-0000-00000000000a') <> 'b1130000-0000-0000-0000-000000000001' then raise exception 'FAIL ④ office link'; end if;
-  begin
-    perform public.apply_office_referral(current_setting('t.code'), true);
-    raise exception 'FAIL ④ applied twice';
-  exception when raise_exception then
-    if sqlerrm <> 'REFERRAL_NOT_ALLOWED' then raise; end if;
-  end;
+  -- 182(D-333): 두 번째는 이미 연결돼 있어 연결 안 함, 무료 연장도 한 번만
+  r := public.apply_office_referral(current_setting('t.code'), true);
+  if (r->>'connected')::boolean then raise exception 'FAIL ④ connected twice'; end if;
+  if (select trial_ends_on from public.companies where id = 'c1130000-0000-0000-0000-00000000000a') <> current_setting('t.end')::date then raise exception 'FAIL ④ trial end twice'; end if;
 end $$;
 reset role;
 

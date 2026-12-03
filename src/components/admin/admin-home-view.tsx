@@ -35,6 +35,7 @@ export function AdminHomeView({
   trialEndsOn = null,
   trialStarter = false,
   trialReferred = false,
+  trialOfficeOpen = false,
   billingExempt = false,
   basePath,
   dashboard,
@@ -52,7 +53,8 @@ export function AdminHomeView({
   creditsGranted: number;
   trialEndsOn?: string | null; // 무료 이용 종료일(D-201)
   trialStarter?: boolean; // 무료 기간 = 스타터 양(매월 1일 새로, D-332)
-  trialReferred?: boolean; // 세무사무소 소개 = 월말 마감 3번까지(D-332)
+  trialReferred?: boolean; // 세무사무소가 연결돼 3달 무료(D-333)
+  trialOfficeOpen?: boolean; // 아직 연결 전 — 연결하면 3달 무료(D-333)
   billingExempt?: boolean; // 운영사 결제 면제(D-294)
   basePath: string;
   dashboard: Dashboard;
@@ -108,13 +110,19 @@ export function AdminHomeView({
       <h2 className="font-semibold">무료 이용</h2>
       {/* 장수가 아니라 기간(D-201): 가입한 달 + 다음 달 세무 마감일까지 */}
       <p className="mt-1 break-keep text-sm text-zinc-600">
-        {trialEndsOn ? `${Number(trialEndsOn.slice(5, 7))}월 ${Number(trialEndsOn.slice(8, 10))}일까지 무료 · ${trialReferred ? "세무사무소 소개로 월말 마감 3번까지" : "첫 월말 마감까지"} 써 보세요` : "무료 이용 중"}
+        {trialEndsOn ? `${Number(trialEndsOn.slice(5, 7))}월 ${Number(trialEndsOn.slice(8, 10))}일까지 무료 · ${trialReferred ? "세무사무소 연결로 3달" : "첫 월말 마감까지"} 써 보세요` : "무료 이용 중"}
         <span className="block text-xs text-zinc-500">
           {trialStarter
             ? `이번 달 무료 영수증 ${creditsLeft.toLocaleString("ko-KR")}장 남음 · 매월 1일 새로`
             : `올린 영수증 ${(creditsGranted - creditsLeft).toLocaleString("ko-KR")}장 · 무료 기간 안전 상한 ${creditsGranted.toLocaleString("ko-KR")}장`}
         </span>
       </p>
+      {trialOfficeOpen && !preview && (
+        <Link href={`${basePath}/tax-office`} className="mt-2 flex min-h-11 items-center justify-between gap-3 rounded-lg bg-brand-50 px-3 py-2 text-sm text-brand-900 hover:bg-brand-100" data-office-trial-hint>
+          <span className="break-keep">세무사무소를 연결하면 가입일부터 3달 무료예요</span>
+          <span className="shrink-0 font-semibold">연결 →</span>
+        </Link>
+      )}
     </section>
   );
 
