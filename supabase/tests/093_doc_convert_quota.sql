@@ -28,7 +28,8 @@ insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at) v
 insert into public.companies (id, name, invite_code, business_number) values
   ('c9300000-0000-0000-0000-00000000000a', '횟수A', 'DQAAAAAA', '1000000931'),
   ('c9300000-0000-0000-0000-00000000000b', '횟수B', 'DQBBBBBB', '1000000932');
-update public.companies set receipt_credits_granted = 2, receipt_credits_used = 0 where id in ('c9300000-0000-0000-0000-00000000000a', 'c9300000-0000-0000-0000-00000000000b');
+-- 요금제 기준 횟수를 보는 시험이라 예전 방식 회사로(D-332 스타터 양 무료 회사는 113에서 시험)
+update public.companies set trial_starter_usage = false, receipt_credits_granted = 2, receipt_credits_used = 0 where id in ('c9300000-0000-0000-0000-00000000000a', 'c9300000-0000-0000-0000-00000000000b');
 insert into public.members (id, auth_user_id, company_id, name, phone, role, status, privacy_agreed_at, approved_at) values
   ('a9310000-0000-0000-0000-000000000001', 'a9300000-0000-0000-0000-000000000001', 'c9300000-0000-0000-0000-00000000000a', 'A대표', '01099301001', 'super_admin', 'approved', now(), now()),
   ('a9310000-0000-0000-0000-000000000002', 'a9300000-0000-0000-0000-000000000002', 'c9300000-0000-0000-0000-00000000000a', 'A직원', '01099301002', 'employee', 'approved', now(), now()),

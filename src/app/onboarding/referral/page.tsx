@@ -35,7 +35,10 @@ async function Guarded() {
   const home = workspaceHome(membership);
   if (membership.status !== "approved" || membership.role !== "super_admin") redirect(home);
   const supabase = await createClient();
-  const { data } = await supabase.from("company_referrals").select("company_id").maybeSingle();
-  if (data) redirect(home);
+  const [{ data }, { data: co }] = await Promise.all([
+    supabase.from("company_referrals").select("company_id").maybeSingle(),
+    supabase.from("companies").select("referred_office_id").eq("id", membership.company_id).maybeSingle(),
+  ]);
+  if (data || co?.referred_office_id) redirect(home); // 세무사무소 소개로 온 회사(D-332)는 이미 소개처가 있음
   return <ReferralForm skipHref={home} />;
 }

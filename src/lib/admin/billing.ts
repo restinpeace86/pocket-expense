@@ -38,14 +38,18 @@ export type CreditStatus = {
   trialEndsOn: string | null; // 무료 이용 종료일 = 가입한 달 + 다음 달 세무 마감일(D-201)
   purchased: boolean; // 한 번이라도 결제함(D-298)
   exempt: boolean; // 운영사 결제 면제(D-294): 결제·플랜 고르기 없음, 비즈니스 플랜 기준
+  trialStarter: boolean; // 무료 기간 = 스타터 양(영수증 월 N장, 매월 1일 새로 — D-332). false = 예전 회사(가입 때 한 번 지급)
+  starterReceipts: number; // 스타터 월 장수
+  referred: boolean; // 세무사무소 소개로 가입(월말 마감 3번까지 무료, D-332)
 };
 
 export async function getCreditStatus(companyId: string): Promise<CreditStatus | null> {
   const supabase = await createClient();
-  const [{ data: company }, { data: ledger }, { data: survey }] = await Promise.all([
-    supabase.from("companies").select("receipt_credits_granted, receipt_credits_used, last_event_bonus_at, event_bonus_acknowledged_at, first_purchase_at, review_coupon_at, trial_ends_on, billing_exempt").eq("id", companyId).maybeSingle(),
+  const [{ data: company }, { data: ledger }, { data: survey }, { data: starter }] = await Promise.all([
+    supabase.from("companies").select("receipt_credits_granted, receipt_credits_used, last_event_bonus_at, event_bonus_acknowledged_at, first_purchase_at, review_coupon_at, trial_ends_on, billing_exempt, trial_starter_usage, referred_office_id").eq("id", companyId).maybeSingle(),
     supabase.from("credit_ledger").select("reason, delta").eq("company_id", companyId).in("reason", ["free_trial_grant", "event_bonus", "survey_bonus"]),
     supabase.from("feedback_surveys").select("id").eq("company_id", companyId).maybeSingle(),
+    supabase.from("billing_plans").select("monthly_receipts").eq("code", "starter").maybeSingle(),
   ]);
   if (!company) return null;
   const rows = ledger ?? [];
@@ -66,6 +70,9 @@ export async function getCreditStatus(companyId: string): Promise<CreditStatus |
     trialEndsOn: company.trial_ends_on,
     purchased: !!company.first_purchase_at,
     exempt: company.billing_exempt,
+    trialStarter: company.trial_starter_usage && !company.billing_exempt,
+    starterReceipts: starter?.monthly_receipts ?? 150,
+    referred: !!company.referred_office_id,
   };
 }
 

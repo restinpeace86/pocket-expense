@@ -1,6 +1,6 @@
 "use client";
 
-import { X } from "lucide-react";
+import { Gift, X } from "lucide-react";
 import { useActionState, useState, type KeyboardEvent } from "react";
 import { createCompanyAction, type FormState } from "@/app/onboarding/actions";
 import { guardedForm } from "@/lib/action-guard";
@@ -16,7 +16,7 @@ const initial: FormState = { error: null };
 export const NO_DEPARTMENT = "__none__";
 
 // 회사 생성 위저드 Step 2 (spec/screens/admin-onboarding.md)
-export function CreateCompanyForm() {
+export function CreateCompanyForm({ referral = null }: { referral?: { code: string; officeName: string } | null }) {
   const [state, formAction, pending] = useActionState(createCompanyActionSafe, initial);
   const [departments, setDepartments] = useState<string[]>([]);
   const [draft, setDraft] = useState("");
@@ -41,6 +41,24 @@ export function CreateCompanyForm() {
 
   return (
     <form action={formAction} className="flex flex-col gap-5">
+      {referral && (
+        <div className="flex flex-col gap-3 rounded-xl border border-brand-200 bg-brand-50 p-4 text-sm text-brand-900" data-referral-box>
+          <input type="hidden" name="officeRef" value={referral.code} />
+          <p className="flex items-start gap-2 break-keep">
+            <Gift className="mt-0.5 size-4 shrink-0" aria-hidden />
+            <span>
+              <b>{referral.officeName}</b> 소개로 시작해요. <b>월말 마감 3번까지 무료</b>예요.
+            </span>
+          </p>
+          <label className="flex items-start gap-2 break-keep">
+            <input type="checkbox" name="connectOffice" defaultChecked className="mt-0.5 size-5 shrink-0" />
+            <span>
+              {referral.officeName}와(과) 연결해요
+              <span className="block text-xs text-brand-800/80">연결하면 매달 마감 자료(승인된 장부·영수증)를 이 세무사무소가 볼 수 있어요. 나중에 [설정 › 회사 기본정보 › 세무사무소]에서 바꾸거나 끊을 수 있어요.</span>
+            </span>
+          </label>
+        </div>
+      )}
       <h2 className="text-lg font-semibold">회사 정보</h2>
       <Field label="회사명" required>
         <input name="companyName" defaultValue={state.values?.companyName} required maxLength={100} className={inputClass} placeholder="예: 포켓컴퍼니" />

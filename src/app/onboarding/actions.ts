@@ -6,6 +6,9 @@ import { todayKst } from "@/lib/dates";
 import { messageForDbError } from "@/lib/errors";
 import { notifyOps } from "@/lib/ops-notify/server";
 import { createClient } from "@/lib/supabase/server";
+import { cookies } from "next/headers";
+import { cleanReferralCode, OFFICE_REF_COOKIE } from "@/lib/tax-office/referral";
+import { notifyOfficeReferral } from "@/lib/tax-office/referral-notify";
 
 export type FormState = { error: string | null; values?: Record<string, string> };
 
@@ -38,6 +41,14 @@ export async function createCompanyAction(_prev: FormState, formData: FormData):
   }
   // 운영자 디스코드(D-293): 회사 이름 + 링크만
   notifyOps({ kind: "signup", company: text(formData, "companyName"), companyId: String(companyId) });
+  // 세무사무소 소개(D-332): 월말 마감 3번까지 무료 + 동의하면 사무소 연결. 실패해도 회사 등록은 그대로(일반 무료)
+  const ref = cleanReferralCode(text(formData, "officeRef"));
+  if (ref) {
+    const { data: applied } = await supabase.rpc("apply_office_referral", { p_code: ref, p_connect: formData.get("connectOffice") === "on" });
+    const a = applied as { office_id: string; connected: boolean } | null;
+    if (a) await notifyOfficeReferral(a.office_id, text(formData, "companyName"), a.connected).catch(() => undefined);
+    (await cookies()).delete(OFFICE_REF_COOKIE);
+  }
   // 다음 단계: 회사 위치(선택, 2026-11-21) → 추천인·추천 회사(선택, 건너뛰면 관리자 홈) (D-147)
   redirect("/onboarding/location");
 }

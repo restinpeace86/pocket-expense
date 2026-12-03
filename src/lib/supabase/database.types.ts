@@ -2606,6 +2606,10 @@ export type Database = {
           policy_confirmed_at: string | null
           receipt_credits_granted: number
           receipt_credits_used: number
+          referred_at: string | null
+          referred_office_id: string | null
+          trial_grant_month: string | null
+          trial_starter_usage: boolean
           review_coupon_at: string | null
           trial_ends_on: string | null
           updated_at: string
@@ -2639,6 +2643,10 @@ export type Database = {
           policy_confirmed_at?: string | null
           receipt_credits_granted?: number
           receipt_credits_used?: number
+          referred_at?: string | null
+          referred_office_id?: string | null
+          trial_grant_month?: string | null
+          trial_starter_usage?: boolean
           review_coupon_at?: string | null
           trial_ends_on?: string | null
           updated_at?: string
@@ -2672,6 +2680,10 @@ export type Database = {
           policy_confirmed_at?: string | null
           receipt_credits_granted?: number
           receipt_credits_used?: number
+          referred_at?: string | null
+          referred_office_id?: string | null
+          trial_grant_month?: string | null
+          trial_starter_usage?: boolean
           review_coupon_at?: string | null
           trial_ends_on?: string | null
           updated_at?: string
@@ -5703,6 +5715,7 @@ export type Database = {
           default_titles: Json | null
           id: string
           invite_code: string
+          referral_code: string | null
           main_template_id: string | null
           name: string
         }
@@ -5717,6 +5730,7 @@ export type Database = {
           default_titles?: Json | null
           id?: string
           invite_code: string
+          referral_code?: string | null
           main_template_id?: string | null
           name: string
         }
@@ -5731,6 +5745,7 @@ export type Database = {
           default_titles?: Json | null
           id?: string
           invite_code?: string
+          referral_code?: string | null
           main_template_id?: string | null
           name?: string
         }
@@ -6807,6 +6822,9 @@ export type Database = {
         Returns: undefined
       }
       storage_addon_grant: { Args: { p_request: string }; Returns: Json }
+      apply_office_referral: { Args: { p_code: string; p_connect: boolean }; Returns: Json }
+      my_office_referral_code: { Args: never; Returns: string }
+      office_referral_info: { Args: { p_code: string }; Returns: string }
       skip_card_reconcile: {
         Args: { p_days?: number; p_month: string }
         Returns: undefined

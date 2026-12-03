@@ -1,6 +1,6 @@
 -- =============================================================================
 -- 064_trial_until_first_close.sql — 무료 이용 종료일 = 가입한 달 + 다음 달 세무 마감일 (D-201, migration 104)
--- 25일 이후 가입은 한 달 더. 마감일은 5일(쉬는 날이면 앞 영업일). 새 회사 = 종료일 자동·가입 지급 800장
+-- 25일 이후 가입은 한 달 더. 마감일은 5일(쉬는 날이면 앞 영업일). 새 회사 = 종료일 자동·가입 지급 스타터 150장(D-332, 예전 800장)
 -- =============================================================================
 begin;
 do $$
@@ -16,8 +16,8 @@ insert into public.credit_ledger (company_id, delta, reason) values ('c6400000-0
 do $$
 begin
   if (select trial_ends_on from public.companies where id = 'c6400000-0000-0000-0000-00000000000a') <> private.trial_end_for((now() at time zone 'Asia/Seoul')::date) then raise exception 'FAIL [new company trial]'; end if;
-  if (select receipt_credits_granted from public.companies where id = 'c6400000-0000-0000-0000-00000000000a') <> 800 then raise exception 'FAIL [default 800]'; end if;
-  if (select delta from public.credit_ledger where company_id = 'c6400000-0000-0000-0000-00000000000a' and reason = 'free_trial_grant') <> 800 then raise exception 'FAIL [grant 800]'; end if;
+  if (select receipt_credits_granted from public.companies where id = 'c6400000-0000-0000-0000-00000000000a') <> 150 then raise exception 'FAIL [default 150]'; end if;
+  if (select delta from public.credit_ledger where company_id = 'c6400000-0000-0000-0000-00000000000a' and reason = 'free_trial_grant') <> 150 then raise exception 'FAIL [grant 150]'; end if;
   if (select review_coupon_at from public.companies where id = 'c6400000-0000-0000-0000-00000000000a') is not null then raise exception 'FAIL [no coupon yet]'; end if;
 end;
 $$;

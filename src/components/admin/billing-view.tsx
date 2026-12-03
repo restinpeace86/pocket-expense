@@ -35,17 +35,17 @@ function UsageCard({ s, preview, today }: { s: CreditStatus; preview: boolean; t
       <p className="mt-1 break-keep text-sm text-zinc-600">
         {ended
           ? "지금은 결제 준비 중이라 그대로 계속 무료로 쓸 수 있어요. 결제가 열리면 미리 알려 드릴게요."
-          : "첫 월말 마감(세무사무소 전달)까지 모든 기능을 써 보세요. 결제 정보는 필요 없어요."}
+          : `${s.referred ? "세무사무소 소개로 월말 마감 3번까지" : "첫 월말 마감(세무사무소 전달)까지"} 모든 기능을 써 보세요. 결제 정보는 필요 없어요.`}
       </p>
       <p className="mt-3 text-sm text-zinc-700">
         쓴 크레딧(영수증·서류 변환) <b className="tabular-nums">{s.used.toLocaleString("ko-KR")}</b>
-        <span className="text-zinc-500"> · 무료 기간 안전 상한 {s.granted.toLocaleString("ko-KR")}장</span>
+        <span className="text-zinc-500">{s.trialStarter ? ` · 이번 달 ${left.toLocaleString("ko-KR")}장 남음(무료 기간 매월 ${s.starterReceipts}장, 1일에 새로)` : ` · 무료 기간 안전 상한 ${s.granted.toLocaleString("ko-KR")}장`}</span>
       </p>
       {empty ? (
-        <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm font-medium text-red-700">무료 기간 안전 상한을 모두 사용했습니다. 영수증 업로드가 중지되었습니다.</p>
+        <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm font-medium text-red-700">{s.trialStarter ? `이번 달 무료 장수를 모두 썼어요. 다음 달 1일에 ${s.starterReceipts}장이 새로 채워져요. 그 전까지 영수증 업로드가 멈춰요.` : "무료 기간 안전 상한을 모두 사용했습니다. 영수증 업로드가 중지되었습니다."}</p>
       ) : low ? (
         <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
-          안전 상한까지 {left}장 남았습니다.{s.eventEnabled && ` 다 쓰면 이벤트로 ${s.eventAmount}장이 추가 지급됩니다.`}
+          {s.trialStarter ? `이번 달 ${left}장 남았어요.` : `안전 상한까지 ${left}장 남았습니다.`}{s.eventEnabled && ` 다 쓰면 이벤트로 ${s.eventAmount}장이 추가 지급됩니다.`}
         </p>
       ) : null}
       {/* 후기 = 첫 결제 50% 할인 쿠폰(D-201). 무료 기간이 3일 안으로 남았거나 끝났으면 눈에 띄게 */}
