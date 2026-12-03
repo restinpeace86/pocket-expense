@@ -14,6 +14,7 @@ import type { MyProfile } from "@/lib/employee/profile";
 import { formatPhone } from "@/lib/format";
 import { guardAction } from "@/lib/action-guard";
 import { measureAction } from "@/lib/perf/client";
+import { holderMismatch } from "@/lib/employee/bank";
 
 // 직원 [내 정보] (employee-mobile.md ⑤)
 const ROLE_LABEL: Record<string, string> = { super_admin: "최고 관리자", admin: "관리자", employee: "직원" };
@@ -112,7 +113,12 @@ export function ProfileForm({ profile, chat = false }: { profile: MyProfile; cha
         <Field label="예금주" htmlFor="holder">
           <input id="holder" className={inputClass} value={f.accountHolder} maxLength={50} onChange={(e) => set("accountHolder", e.target.value)} />
         </Field>
-        <p className="text-xs text-zinc-500">세 칸을 모두 비우고 저장하면 계좌가 지워져요.</p>
+        {holderMismatch(f.accountHolder, f.name) && (
+          <p className="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900" data-holder-mismatch>
+            예금주가 내 이름과 달라요. 본인 명의 계좌가 아니면 관리자가 이체 전에 확인할 수 있어요.
+          </p>
+        )}
+        <p className="text-xs text-zinc-500">세 칸을 모두 비우고 저장하면 계좌가 지워져요. 계좌를 바꾸면 관리자에게 알림이 가요.</p>
       </section>
 
       <section className="flex flex-col gap-4 rounded-2xl border border-zinc-200 bg-white p-4">

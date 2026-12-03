@@ -12,6 +12,7 @@ import { formatWon } from "@/lib/format";
 import { guardAction } from "@/lib/action-guard";
 import { measureAction } from "@/lib/perf/client";
 import { BRAND } from "@/lib/brand";
+import { holderMismatch } from "@/lib/employee/bank";
 
 // 화면 A-02 정산 지급 관리 (admin-payouts.md). 실제 이체는 회사 은행에서 하고, 여기서는 체크리스트·처리 기록만 남긴다
 function CopyButton({ text, label }: { text: string; label: string }) {
@@ -156,6 +157,11 @@ export function PayoutsView({ groups, tab, base, claimsBase }: { groups: PayoutG
                           {g.bank.bank_name} {g.bank.account_number} · {g.bank.account_holder}
                         </span>
                         <CopyButton text={`${g.bank.bank_name} ${g.bank.account_number} ${g.bank.account_holder}`} label={`${g.name} 계좌 복사`} />
+                        {holderMismatch(g.bank.account_holder, g.name) && (
+                          <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800" data-holder-mismatch>
+                            예금주가 직원 이름과 달라요 — 이체 전에 확인
+                          </span>
+                        )}
                       </p>
                     ) : (
                       <p className="mt-1 flex flex-wrap items-center gap-2 text-sm">
