@@ -3,6 +3,7 @@ import webpush from "web-push";
 import { configuredSiteUrl } from "@/lib/site-url";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { fcmConfigured, sendFcm } from "./fcm";
+import { deliverOnePerMember, devicesByMember, type DeviceResult } from "./one-device";
 
 // 웹푸시 보내기 (D-116). 무료(VAPID) — 브라우저 회사(구글·애플·모질라)의 푸시 서버로 보낸다.
 // - 키: NEXT_PUBLIC_VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY / VAPID_SUBJECT(운영 주소). 없으면 보내지 않고 0을 돌려준다.
@@ -134,6 +135,38 @@ export async function pushToMembers(
   ]);
   const r = await sendBoth(admin, (subs ?? []) as Sub[], (toks ?? []) as AppTok[], payload);
   return { members: r.byMember.size, sent: r.sent, failed: r.failed, reached: [...r.byMember.keys()], targets };
+}
+
+// 특정 멤버들(같은 회사)에게 사람마다 기기 하나로만(개선사항 1 — 세무 마감 알림이 브라우저마다 가던 문제).
+// 대표 기기 = 설치 앱(최근 등록) → 웹 구독(최근 등록). 끝난 구독이면 지우고 다음 기기로. 구독 자체는 그대로 둔다
+export async function pushToMembersOnce(companyId: string, memberIds: string[], payload: PushPayload): Promise<{ members: number; sent: number; failed: number; reached: string[] }> {
+  const admin = createAdminClient();
+  const ids = [...new Set(memberIds)];
+  if (!admin || !anyConfigured() || !ids.length) return { members: 0, sent: 0, failed: 0, reached: [] };
+  const [{ data: subs }, { data: toks }] = await Promise.all([
+    pushConfigured() ? admin.from("push_subscriptions").select(`${SUB_COLS}, created_at`).eq("company_id", companyId).in("member_id", ids) : Promise.resolve({ data: [] as (Sub & { created_at: string })[] }),
+    fcmConfigured() ? admin.from("push_app_tokens").select("id, member_id, token, platform, created_at").eq("company_id", companyId).in("member_id", ids) : Promise.resolve({ data: [] as (AppTok & { created_at: string })[] }),
+  ]);
+  const { urgency = "normal", ...rest } = payload;
+  const r = await deliverOnePerMember(devicesByMember(ids, (subs ?? []) as (Sub & { created_at: string })[], (toks ?? []) as (AppTok & { created_at: string })[]), async (d): Promise<DeviceResult> => {
+    if (d.kind === "app") return sendFcm(d.ref.token, payload);
+    try {
+      await webpush.sendNotification({ endpoint: d.ref.endpoint, keys: { p256dh: d.ref.p256dh, auth: d.ref.auth } }, JSON.stringify({ ...rest, vibrate: d.ref.vibrate !== false }), { TTL: 60 * 60 * 24, urgency });
+      return "ok";
+    } catch (e) {
+      const code = (e as { statusCode?: number }).statusCode;
+      return code === 404 || code === 410 ? "gone" : "fail";
+    }
+  });
+  const ids2 = (kind: "web" | "app", list: typeof r.sent) => list.filter((d) => d.kind === kind).map((d) => d.ref.id);
+  const now = new Date().toISOString();
+  await Promise.all([
+    ids2("web", r.gone).length ? admin.from("push_subscriptions").delete().in("id", ids2("web", r.gone)) : null,
+    ids2("app", r.gone).length ? admin.from("push_app_tokens").delete().in("id", ids2("app", r.gone)) : null,
+    ids2("web", r.sent).length ? admin.from("push_subscriptions").update({ last_sent_at: now }).in("id", ids2("web", r.sent)) : null,
+    ids2("app", r.sent).length ? admin.from("push_app_tokens").update({ last_sent_at: now }).in("id", ids2("app", r.sent)) : null,
+  ]);
+  return { members: r.reached.length, sent: r.sent.length, failed: r.failed, reached: r.reached };
 }
 
 // 회사 전체(사내 공지) — 그 회사 구독만

@@ -268,6 +268,7 @@
   - [x] B-4 마감 지나 상신할 때 안내 창(D-330) — 지급 예정일(회사 설정)은 사용자 결정으로 되돌림(D-331, migration 180: "늦은 청구는 다음 청구 마감 때 일괄 지급") `implementation/2026-12-03_payout-day.md`
   - [x] E 세무사무소 소개로 가입한 회사만 3개월 무료 + 무료 기간 사용량 상한 = 스타터(D-332, migration 181) `implementation/2026-12-03_office-referral-trial.md`
   - [x] E-2 3달 무료 조건 = 세무사무소 연결(소개 링크만 → 모든 연결 경로) · "3달 무료" 표기 · 사무소 링크 = 자료 제출 링크 · 회사 말투 안내 문구(D-333, migration 182) `implementation/2026-12-04_office-connect-trial.md`
+  - [x] 개선사항 1 세무 마감 알림이 브라우저마다 중복 → 사람마다 대표 기기 하나로(D-334) `implementation/2026-12-04_closing-push-one-device.md`
   - [ ] B-1 은행 대량이체 엑셀(국민·신한·기업 양식 견본 필요)
   - [ ] B-6 카드사 내역 양식(고른 열) 회사별 기억
   - [ ] B-5 주변 버스 ★ 즐겨찾기(정류장+노선)

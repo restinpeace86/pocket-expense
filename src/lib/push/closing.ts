@@ -2,12 +2,13 @@ import "server-only";
 import { closingNotice, type ClosingKind } from "@/lib/notify/templates";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { postNoticeCards } from "@/lib/notify/card";
-import { pushConfigured, pushToMembers } from "./server";
+import { pushToMembersOnce } from "./server";
 import { BRAND_TAG_RE } from "@/lib/brand";
 
 // 관리자 월말 마감 알림 (D-161, 개선사항 1). 매일 아침 cron이 부른다(service role).
 // 1일 마감 주간 시작(전체 관리자) / 3일 승인 대기·법인카드 대조 안 함(홈택스는 D-322로 독촉 안 함) / 5일 세무 마감 안 함·승인 대기(D-166) — 쉬는 날이면 앞 영업일(DB가 계산).
 // 앱 알림(웹푸시)만 — 알림톡은 보내지 않는다(D-213, 관리자 홈 배너·세무 마감 화면에도 보임). 같은 날 같은 알림은 한 번만(push_logs).
+// 한 사람에게 기기 하나로만(개선사항 1): 여러 브라우저·앱에서 알림을 켜 둬도 대표 기기 하나(앱 → 최근 웹 구독)에만 보낸다.
 type Target = { company_id: string; member_id: string; kind: ClosingKind; month: string; cutoff: string; due: string; pending: number; hometax_missing: boolean; closed: boolean; has_cards?: boolean; card_missing?: boolean };
 
 export async function runClosingReminders(today?: string): Promise<{ targets: number; pushed: number; alimtalk: number }> {
@@ -51,10 +52,8 @@ export async function runClosingReminders(today?: string): Promise<{ targets: nu
             : t.kind === "hometax_missing"
               ? "법인카드 내역 대조를 해 주세요"
               : "오늘이 세무 마감일이에요";
-    if (pushConfigured()) {
-      const r = await pushToMembers(t.company_id, [t.member_id], { title, body: msg.text, url: msg.buttonPath, tag: "closing" });
-      pushed += r.sent;
-    }
+    const r = await pushToMembersOnce(t.company_id, [t.member_id], { title, body: msg.text, url: msg.buttonPath, tag: "closing" });
+    pushed += r.sent;
     // 채팅 [알림]방 카드(D-224) — 앱 알림을 못 받는 기기여도 채팅에서 보인다
     await postNoticeCards(admin, t.company_id, [t.member_id], { title, lines: msg.text.split("\n").map((l) => l.replace(BRAND_TAG_RE, "").trim()).filter(Boolean), url: msg.buttonPath }).catch(() => 0);
   }
